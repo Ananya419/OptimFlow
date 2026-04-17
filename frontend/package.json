@@ -18,7 +18,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.10.1",
-    "@playwright/test": "1.48.1",
+    "@playwright/test": "1.59.1",
     "@testing-library/react": "16.0.1",
     "@types/node": "20.16.10",
     "@types/react": "18.3.11",
