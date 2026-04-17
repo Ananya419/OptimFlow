@@ -1,0 +1,10 @@
+{
+  "name": "OptimFlow",
+  "short_name": "OptimFlow",
+  "description": "Crowd orchestration for live venues",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0ea5e9",
+  "icons": []
+}

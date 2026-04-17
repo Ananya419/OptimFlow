@@ -1,0 +1,68 @@
+version: 2
+
+# Weekly vulnerability scans across all 4 ecosystems the repo uses.
+# Grouped updates keep PR noise down; security updates fire immediately.
+
+updates:
+  # ---- Python backend -----------------------------------------------------
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      fastapi-stack:
+        patterns:
+          - "fastapi"
+          - "starlette"
+          - "uvicorn*"
+          - "pydantic*"
+      google-cloud:
+        patterns:
+          - "google-*"
+          - "opentelemetry-*"
+    labels:
+      - dependencies
+      - backend
+
+  # ---- Next.js frontend ---------------------------------------------------
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      next-stack:
+        patterns:
+          - "next"
+          - "react*"
+          - "eslint*"
+      testing:
+        patterns:
+          - "vitest*"
+          - "@vitest/*"
+          - "@testing-library/*"
+          - "playwright*"
+    labels:
+      - dependencies
+      - frontend
+
+  # ---- Docker base images -------------------------------------------------
+  - package-ecosystem: docker
+    directory: /infra
+    schedule:
+      interval: weekly
+    labels:
+      - dependencies
+      - infra
+
+  # ---- GitHub Actions -----------------------------------------------------
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    labels:
+      - dependencies
+      - ci
