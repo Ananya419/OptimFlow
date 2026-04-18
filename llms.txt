@@ -40,7 +40,7 @@
 - [infra/terraform/main.tf](infra/terraform/main.tf): declarative Cloud Run deployment
 
 ## Google Cloud services used
-Google ADK · Gemini 3.1 Flash Lite (preview) + Vertex AI · Firebase Cloud Messaging v1 · Cloud Run · Cloud Build · Artifact Registry · Secret Manager · Cloud Logging (structured JSON) · Cloud Trace (per-tool spans) · Cloud Monitoring (custom metric) · BigQuery (streaming sink) · IAM (least-privilege service account) · Terraform IaC.
+Google ADK · Gemini 3 Flash (preview) + Vertex AI · Firebase Cloud Messaging v1 · Cloud Run · Cloud Build · Artifact Registry · Secret Manager · Cloud Logging (structured JSON) · Cloud Trace (per-tool spans) · Cloud Monitoring (custom metric) · BigQuery (streaming sink) · IAM (least-privilege service account) · Terraform IaC.
 
 ## How to verify any claim
 ```

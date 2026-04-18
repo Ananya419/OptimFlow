@@ -1,6 +1,6 @@
 """AttendeeAgent — fan-facing concierge.
 
-Uses Google ADK + Gemini 3.1 Flash Lite when credentials exist. The Concierge is a
+Uses Google ADK + Gemini 3 Flash when credentials exist. The Concierge is a
 top-level LlmAgent that **composes two specialist sub-agents** (RoutingAgent
 and ForecastAgent) as AgentTool-style callables, plus the direct read-only
 engine tools. This mirrors the winning multi-agent pattern: one agent per

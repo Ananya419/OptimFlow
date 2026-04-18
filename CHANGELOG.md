@@ -4,10 +4,33 @@ All notable changes to OptimFlow are documented here. This project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and the format of
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.0] — 2026-04-18
+
+### Fixed
+- **Orchestrator ADK path was silently disabled** — Gemini 3 Flash preview rejects
+  `response_schema` + function-calling tools at Runner construction. `build_adk_agent`
+  was catching the exception, returning `None`, and every `/api/agent/operations`
+  call served the deterministic fallback with empty `tool_calls`. Reconfigured:
+  * Dropped `response_schema=OpsPlan` from the orchestrator's Runner.
+  * Strengthened `ORCHESTRATOR_SYS_PROMPT` with mandatory STEP 1-6 tool-call
+    procedure + the exact JSON shape to emit at STEP 6.
+  * Restored flexible `_coerce_plan` — tries strict parse first, then extracts
+    the first `{...}` block from prose/code-fenced replies, then falls back to
+    a zero-confidence monitor plan. Live verified: `engine=google-adk` with
+    `tool_calls=['call_safety_agent','get_all_zones','call_forecast_agent',...]`.
+
+### Changed
+- **Model default** is now `gemini-3-flash-preview` (GA trade-off moved to ADR 0005).
+  `gemini-2.5-flash` is the documented one-command fallback when the preview
+  SKU's quota tightens (no rebuild needed).
+- `infra/deploy.ps1` pins `OPTIMFLOW_GEMINI_MODEL=gemini-3-flash-preview`
+  on every rollout so the Cloud Run revision is explicit about its model.
+- Rewrote ADR 0005 with the live-observed model trade-off table.
+
 ## [1.1.0] — 2026-04-17
 
 ### Added
-- **Gemini 3.1 Flash Lite (preview)** as the default model (2.5× faster TTFT, 45% faster output
+- **Gemini 3 Flash (preview)** as the default model (2.5× faster TTFT, 45% faster output
   vs. 2.5 Flash). Overridable via `OPTIMFLOW_GEMINI_MODEL`.
 - Whole-backend `mypy --strict` coverage (`agents/`, `api/`, `sim/`, `main.py`, `runtime.py`,
   `stadium_config.py` — previously only `core`, `security`, `observability`).

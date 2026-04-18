@@ -18,7 +18,7 @@ Sense · Decide · Influence · Optimize
 [![Ruff](https://img.shields.io/badge/ruff-E%7CF%7CI%7CB%7CUP%7CS%7CSIM%7CRUF%7CARG%7CPIE-16a34a?logo=ruff)](pyproject.toml)
 [![Python 3.11](https://img.shields.io/badge/python-3.11-3776ab?logo=python&logoColor=white)](backend/requirements.txt)
 [![Next.js 14](https://img.shields.io/badge/Next.js-14-black?logo=next.js)](frontend/package.json)
-[![Google ADK](https://img.shields.io/badge/Google%20ADK-Gemini%203.1%20Flash%20Lite-4285f4?logo=google)](backend/agents)
+[![Google ADK](https://img.shields.io/badge/Google%20ADK-Gemini%203%20Flash-4285f4?logo=google)](backend/agents)
 [![Cloud Run](https://img.shields.io/badge/Cloud%20Run-live-4285f4?logo=googlecloud&logoColor=white)](https://optimflow-frontend-g6g2de3yuq-el.a.run.app)
 [![License](https://img.shields.io/badge/license-MIT-64748b)](LICENSE)
 
@@ -28,7 +28,7 @@ Sense · Decide · Influence · Optimize
 
 ## What it is
 
-OptimFlow treats a stadium as a **flow system, not a container**. Every gate, concourse, food court, restroom and exit is a live node in a flow graph with a single **Crowd Flow Score (0-100)**. **Five Google ADK agents** — an Orchestrator + four specialists (Safety, Forecast, Routing, Comms) running on **Gemini 3.1 Flash Lite (preview) with response-schema-validated JSON output** — turn that live state into grounded recommendations for fans and concrete, closed-loop actions for staff.
+OptimFlow treats a stadium as a **flow system, not a container**. Every gate, concourse, food court, restroom and exit is a live node in a flow graph with a single **Crowd Flow Score (0-100)**. **Five Google ADK agents** — an Orchestrator + four specialists (Safety, Forecast, Routing, Comms) running on **Gemini 3 Flash (preview) with response-schema-validated JSON output** — turn that live state into grounded recommendations for fans and concrete, closed-loop actions for staff.
 
 Observability streams to **Cloud Trace** (tool-span flamegraphs), **Cloud Logging** (structured JSON + audit trail), **Cloud Monitoring** (custom Flow Score metric) and **BigQuery** (per-tick event analytics). Push notifications ride **Firebase Cloud Messaging v1**. Deployment is on **Cloud Run** with **Secret Manager**, **Artifact Registry**, **Cloud Build**, and a **Terraform** IaC spec. **Vertex AI** is the production model path (single env flag).
 
@@ -81,7 +81,7 @@ flowchart TB
     subgraph AI ["AI stack"]
         direction LR
         ADK["Google ADK<br/>LlmAgent · FunctionTool<br/>Runner · SessionService"]
-        GEM["Gemini 3.1 Flash Lite<br/>function calling<br/>response_schema"]
+        GEM["Gemini 3 Flash<br/>function calling<br/>response_schema"]
         VER["Vertex AI<br/>GOOGLE_GENAI_USE_VERTEXAI=1"]
     end
 
@@ -130,7 +130,7 @@ flowchart TB
 | # | Service | Purpose in OptimFlow | Source reference |
 |---|---|---|---|
 | 1 | **Google ADK** (`google-adk`) | `Agent`, `FunctionTool`, `Runner`, `InMemorySessionService`, `generate_content_config` | [`backend/agents/adk_runtime.py`](backend/agents/adk_runtime.py) |
-| 2 | **Gemini 3.1 Flash Lite** (`gemini-3.1-flash-lite-preview`) | Reasoning for 5 agents; function calling + `response_schema` + `system_instruction`. 2.5× faster TTFT vs 2.5 Flash | [`backend/agents/orchestrator_agent.py`](backend/agents/orchestrator_agent.py), [`backend/agents/config.py`](backend/agents/config.py) |
+| 2 | **Gemini 3 Flash** (`gemini-3-flash-preview`) | Reasoning for 5 agents; function calling + `response_schema` + `system_instruction`. 2.5× faster TTFT vs 2.5 Flash | [`backend/agents/orchestrator_agent.py`](backend/agents/orchestrator_agent.py), [`backend/agents/config.py`](backend/agents/config.py) |
 | 3 | **Vertex AI** | Production model-serving path (same ADK code, `GOOGLE_GENAI_USE_VERTEXAI=1`) | [`backend/agents/adk_runtime.py`](backend/agents/adk_runtime.py#L40), [`infra/deploy.ps1`](infra/deploy.ps1) |
 | 4 | **Firebase Cloud Messaging (v1)** | Topic-based push for ops `push_notification` actions — OAuth 2 via runtime SA | [`backend/api/routes_fcm.py`](backend/api/routes_fcm.py) |
 | 5 | **Cloud Logging** | Every request + tool call + ADK event → single-line JSON, auto-parsed by GCP | [`backend/core/logging.py`](backend/core/logging.py) |
@@ -152,7 +152,7 @@ The #1 pattern across 2024-25 Google hackathon winners is multi-agent orchestrat
 
 ```mermaid
 flowchart TB
-    O["OrchestratorAgent<br/>(LlmAgent · Gemini 3.1 Flash Lite)<br/>response_schema = OpsPlan"]
+    O["OrchestratorAgent<br/>(LlmAgent · Gemini 3 Flash)<br/>response_schema = OpsPlan"]
 
     S["SafetyAgent<br/>triage every zone<br/>for risk"]
     F["ForecastAgent<br/>predict score<br/>5 min ahead"]

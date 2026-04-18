@@ -119,7 +119,7 @@ $envPairs = @("GOOGLE_CLOUD_PROJECT=$PROJECT")
 if ($env:GOOGLE_API_KEY) { $envPairs += "GOOGLE_API_KEY=$($env:GOOGLE_API_KEY)" }
 # Pin the Gemini model explicitly so a one-liner `gcloud run services update`
 # can revert to a stable SKU if the preview 404s in a region without rebuild.
-$model = if ($env:OPTIMFLOW_GEMINI_MODEL) { $env:OPTIMFLOW_GEMINI_MODEL } else { "gemini-3.1-flash-lite-preview" }
+$model = if ($env:OPTIMFLOW_GEMINI_MODEL) { $env:OPTIMFLOW_GEMINI_MODEL } else { "gemini-3-flash-preview" }
 $envPairs += "OPTIMFLOW_GEMINI_MODEL=$model"
 # Route ADK through Vertex AI in production (research-backed best practice).
 # Same Python code runs locally against AI Studio and on Cloud Run against Vertex.

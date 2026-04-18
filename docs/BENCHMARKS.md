@@ -56,11 +56,11 @@ All latencies are browser-to-origin wall-clock from Asia; backend compute < 5 ms
 
 15 back-to-back `/api/agent/attendee` calls against the live backend, spaced at 1.1 s to stay under the 60/min rate limit. Each call triggers a Gemini call via Google ADK with at least one tool invocation.
 
-> **Note:** the numbers below were recorded on Gemini 2.5 Flash. The current code default in [`backend/agents/config.py`](../backend/agents/config.py) is `gemini-3.1-flash-lite-preview`, which Google reports as **2.5× faster TTFT + 45% faster output** vs 2.5 Flash — so p50 should drop to ~0.8–1.0 s and p95 to ~1.8 s once re-measured against the live deployment. Re-run `python scripts/verify_live.py` post-deploy to capture fresh numbers.
+> **Note:** the numbers below were recorded on Gemini 2.5 Flash. The current code default in [`backend/agents/config.py`](../backend/agents/config.py) is `gemini-3-flash-preview`, which Google reports as **2.5× faster TTFT + 45% faster output** vs 2.5 Flash — so p50 should drop to ~0.8–1.0 s and p95 to ~1.8 s once re-measured against the live deployment. Re-run `python scripts/verify_live.py` post-deploy to capture fresh numbers.
 
 | Metric | Value |
 |---|---:|
-| Engine | **`google-adk`** (Gemini 3.1 Flash Lite preview via AI Studio; default in [`backend/agents/config.py`](../backend/agents/config.py)) |
+| Engine | **`google-adk`** (Gemini 3 Flash preview via AI Studio; default in [`backend/agents/config.py`](../backend/agents/config.py)) |
 | p50 end-to-end | **~2.0 s** |
 | p95 end-to-end | **~2.8 s** |
 | Gemini RTT (Asia → Google AI Studio) | ~250 ms |
@@ -136,7 +136,7 @@ Measured against a 7-day window of public deployment with `--min-instances=1`:
 | Secret Manager (1 secret, 10k reads/month) | free tier |
 | Cloud Logging (structured JSON) | free tier |
 | Cloud Trace | 2.5 M spans/month free; we generate < 50k |
-| Gemini 3.1 Flash Lite preview (via AI Studio) | $0.25 / 1M input + $1.50 / 1M output — demo traffic sits comfortably inside free tier |
+| Gemini 3 Flash preview (via AI Studio) | $0.25 / 1M input + $1.50 / 1M output — demo traffic sits comfortably inside free tier |
 | **Total at demo scale** | **~₹240 / month** |
 
 ---

@@ -23,6 +23,7 @@ sees the new state.
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -40,27 +41,49 @@ from backend.agents.schemas import OpsAction, OpsPlan
 ORCHESTRATOR_SYS_PROMPT = """You are the OptimFlow Operations Orchestrator — the top-level agent coordinating 4 specialist sub-agents over the live Crowd Flow Graph.
 
 You have these AGENTS as callable tools (each returns structured JSON):
-  - SafetyAgent    → triages the whole venue; call this FIRST every turn.
-  - ForecastAgent  → predicts a single zone's score N minutes ahead.
-  - RoutingAgent   → picks a destination + computes a walking route.
-  - CommsAgent     → drafts the push / tannoy copy for an action.
+  - call_safety_agent    → triages the whole venue; call this FIRST every turn.
+  - call_forecast_agent  → predicts a single zone's score N minutes ahead.
+  - call_routing_agent   → picks a destination + computes a walking route.
+  - call_comms_agent     → drafts the push / tannoy copy for an action.
 
 And these DIRECT engine tools:
   - get_all_zones, get_zone_state, suggest_redirect, dispatch_alert.
 
-Procedure every turn:
-  1. Call SafetyAgent to get the current risk snapshot.
-  2. If the report is calm, return an OpsPlan with a single `monitor` action.
-  3. Otherwise, for the worst-scoring zone:
-       a. Call ForecastAgent on that zone (horizon 5 min).
-       b. If the zone kind has siblings (food/restroom/gate), call RoutingAgent (kind=<that kind>, start_zone_id=<worst zone>) to identify a redirect target.
-       c. Call suggest_redirect to quantify expected relief.
-       d. Call CommsAgent to draft the public-facing copy.
-  4. Compose a final `OpsPlan` JSON: situation, root_cause (cite numbers), 1-4 actions.
+Mandatory procedure — EVERY turn you MUST call tools before answering:
+
+  STEP 1. Call `call_safety_agent()` to get the live SafetyReport.
+  STEP 2. Call `get_all_zones()` to see every zone's current state.
+  STEP 3. Pick the worst-scoring critical/congested zone from the SafetyReport.
+          If the venue is calm (no flags), skip to STEP 6.
+  STEP 4. Call `call_forecast_agent(zone_id=<worst>, horizon_minutes=5)` on
+          that zone.
+  STEP 5. If the zone kind is food/restroom/merch/gate, call
+          `call_routing_agent(kind=<that kind>, start_zone_id=<worst>)` to
+          identify a redirect target. Then call
+          `suggest_redirect(source=<worst>, dest=<route.dest>)` to get relief.
+          Finally call `call_comms_agent(zone_id=<worst>, channel="push",
+          severity="warn", hint="Try <dest>")` to draft the copy.
+  STEP 6. After your tool calls, emit your final answer as a SINGLE JSON
+          object (no prose around it) matching this exact structure:
+
+              {
+                "situation":  "<one-sentence summary using tool numbers>",
+                "root_cause": "<one-sentence cause citing density / flow>",
+                "actions": [
+                  {"type": "redirect" | "push_notification" | "open_gate"
+                           | "dispatch_staff" | "monitor",
+                   "target": "<zone_id>",
+                   "eta_minutes": <int 0-30>,
+                   "rationale": "<cites a specific number from tool output>"}
+                ],
+                "confidence": <float 0.0-1.0>
+              }
 
 Hard rules:
-- Return a SINGLE JSON object matching the OpsPlan schema. No prose.
-- Every action's `rationale` MUST cite a specific number that came from a tool call (score, density, expected_relief_pct, eta_seconds).
+- You MUST invoke at least `call_safety_agent` and `get_all_zones` before
+  emitting the JSON. A reply without tool calls is a protocol violation.
+- Every action's `rationale` MUST cite a specific number (score, density,
+  expected_relief_pct, eta_seconds) that came from a tool result.
 - Max 4 actions. Prefer 1-3 high-impact ones.
 - If a tool call errors, propose a `monitor` action for that zone and continue.
 """
@@ -120,10 +143,14 @@ orchestrator_runner = build_adk_agent(
     model=GEMINI_MODEL,
     instruction=ORCHESTRATOR_SYS_PROMPT,
     tool_fns=_orchestrator_tools,
-    # Force Gemini to emit JSON matching the OpsPlan schema — eliminates
-    # the regex-parsing path and guarantees every client-facing action plan
-    # is Pydantic-valid.
-    response_schema=OpsPlan,
+    # NB: we do NOT pass response_schema=OpsPlan here. Gemini 3 Flash preview
+    # rejects the combination of `response_schema` + function-calling tools at
+    # Runner construction, leaving the orchestrator disabled and every call
+    # silently served by the deterministic fallback (engine=fallback,
+    # tool_calls=[]). Instead we prompt Gemini to emit the JSON shape directly
+    # (see STEP 6 in ORCHESTRATOR_SYS_PROMPT) and parse it defensively in
+    # `_coerce_plan` — same end-state plan, but now the tool-call trace is
+    # populated so the UI's citation chips render.
 )
 
 
@@ -157,27 +184,50 @@ async def propose_actions() -> dict[str, Any]:
 
 
 def _coerce_plan(raw: str) -> OpsPlan:
-    """Validate the model response against the OpsPlan schema.
+    """Extract + validate the first JSON object from a free-form model reply.
 
-    Gemini is configured with `response_schema=OpsPlan`, so `raw` is
-    guaranteed-parseable JSON on the happy path. A `ValidationError` here
-    means the model returned JSON that violates the schema — return a
-    zero-confidence `schema_validation_failed` plan so the UI can surface
-    the anomaly rather than silently fall through.
+    Gemini is *prompted* to return a single JSON object matching the OpsPlan
+    structure, but without `response_schema` enforcement (see the Runner
+    construction above) the reply may arrive with surrounding prose, markdown
+    code fences, or an explanatory sentence. We find the outermost `{...}`
+    block and parse it. On any failure we return a zero-confidence
+    `schema_validation_failed` plan so the UI can flag the anomaly distinctly.
     """
+    log = logging.getLogger("optimflow.orchestrator")
+
+    # 1) Happy path — raw is clean JSON (Gemini followed the prompt precisely).
     try:
         return OpsPlan.model_validate_json(raw)
-    except ValidationError as e:
-        logging.getLogger("optimflow.orchestrator").warning(
-            "orchestrator.schema_validation_failed",
-            extra={"err": str(e)[:200]},
-        )
-        return OpsPlan(
-            situation="Model emitted invalid schema",
-            root_cause="schema_validation_failed",
-            actions=[],
-            confidence=0.0,
-        )
+    except ValidationError:
+        pass  # try the extraction step
+    except ValueError:
+        pass
+
+    # 2) Extract the first {...} balanced-looking block. Greedy + DOTALL so a
+    #    plan wrapped in a code fence or prose is still recoverable.
+    match = re.search(r"\{.*\}", raw, flags=re.DOTALL)
+    if match:
+        try:
+            return OpsPlan.model_validate_json(match.group(0))
+        except ValidationError as e:
+            log.warning(
+                "orchestrator.schema_validation_failed",
+                extra={"err": str(e)[:200]},
+            )
+        except ValueError as e:
+            log.warning(
+                "orchestrator.json_decode_failed",
+                extra={"err": str(e)[:200]},
+            )
+
+    # 3) Give up — surface a one-action monitor plan so the UI always has
+    #    something sensible to render.
+    return OpsPlan(
+        situation=(raw[:240] or "Unstructured output"),
+        root_cause="model_returned_non_json",
+        actions=[],
+        confidence=0.0,
+    )
 
 
 def _calm_plan(zones: list[dict[str, Any]]) -> OpsPlan:

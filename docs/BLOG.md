@@ -26,7 +26,7 @@ Every term is explainable. An ops lead can read it off a page. No training data,
 
 ## Agents with Google ADK
 
-On top of the engine we run two agents, both built with **Google ADK** and **Gemini 3.1 Flash Lite** (preview):
+On top of the engine we run two agents, both built with **Google ADK** and **Gemini 3 Flash** (preview):
 
 - **Attendee Concierge** answers fan questions — *"where do I grab food?"*, *"how busy is Gate B?"*, *"what's the forecast in 5 minutes?"*. It's bound to five tools: `get_zone_state`, `get_all_zones`, `get_best_route`, `get_wait_time`, `forecast_zone`. A fan asking about food triggers `get_all_zones(kind="food")`, ranks by `score × walk_time`, and recommends one zone with a specific reason.
 - **Operations Agent** watches the whole venue and emits a structured JSON plan — *situation, root cause, 1–4 actions*. It adds two write tools: `dispatch_alert` and `suggest_redirect`. Every action has a rationale grounded in a specific tool call, so a staff member can audit the recommendation in one glance.

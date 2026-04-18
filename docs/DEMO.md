@@ -30,7 +30,7 @@ Open three tabs:
 - Wait ~15 s and click **Propose Actions** again. Notice the plan evolved — the closed loop.
 
 ## Beat 4 — Why it matters (30 s)
-- *"No ML infra, no Kafka, no giant models. A flow-system view of the venue + Gemini 3.1 Flash Lite via Google ADK with disciplined tool use."*
+- *"No ML infra, no Kafka, no giant models. A flow-system view of the venue + Gemini 3 Flash via Google ADK with disciplined tool use."*
 - *"Every agent claim is traceable to a tool call. That's the difference between a chatbot and a decision-support system."*
 - *"Simulator in; real sensors out — the same engine ingests Wi-Fi probes or LiDAR counters tomorrow."*
 

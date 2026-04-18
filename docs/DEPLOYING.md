@@ -8,7 +8,7 @@ This guide deploys both services to Cloud Run with WebSockets, Secret Manager, C
 Internet ── Cloud Run ── optimflow-frontend  (Next.js 14, SSR)
                    ──── optimflow-backend   (FastAPI + WebSocket)
                                │
-                               ├─ Gemini 3.1 Flash Lite  (via Google ADK, HTTPS)
+                               ├─ Gemini 3 Flash  (via Google ADK, HTTPS)
                                ├─ Firebase Cloud Messaging  (HTTP v1)
                                ├─ Cloud Trace        (OpenTelemetry → gRPC)
                                ├─ Cloud Logging      (stdout JSON, auto-ingested)
@@ -194,7 +194,7 @@ Open `$FRONTEND_URL` in a browser:
 | 2 × Cloud Run (min-instance=1 backend, 0 frontend) | ~₹200/month idle |
 | Artifact Registry storage (2 images, ~300 MB) | ~₹20/month |
 | Secret Manager (1 secret, few reads) | free tier |
-| Gemini 3.1 Flash Lite preview (via ADK) | $0.25 / 1M input tokens — pennies for demos; free tier covers our rate-limited traffic |
+| Gemini 3 Flash preview (via ADK) | $0.25 / 1M input tokens — pennies for demos; free tier covers our rate-limited traffic |
 | Cloud Trace | 2.5M spans/month free tier |
 
 Scale min-instances=0 on backend for zero idle cost, accepting ~2s cold starts.

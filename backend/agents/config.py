@@ -4,14 +4,16 @@ One place to pin the Gemini model + any future agent-wide knobs. All 5
 specialists import `GEMINI_MODEL` from here so switching models is a single
 env var away.
 
-Default: `gemini-3.1-flash-lite-preview` — Google's latest cost-efficient
-model (2.5x faster TTFT + 45% faster output speed vs. Gemini 2.5 Flash at
-$0.25/1M input tokens). Available on both AI Studio and Vertex AI.
+Default: `gemini-3-flash-preview` — Google's newest-generation Flash SKU,
+verified working on our Orchestrator's multi-tool pipeline. Slightly tighter
+free-tier quotas than the GA 2.5 Flash, but normal demo-scale traffic sits
+comfortably inside the window. See ADR 0005 for the decision trail and the
+one-command fallback to `gemini-2.5-flash` when quota tightens.
 
-If the preview model returns a 404 in your region or hits a rate limit,
-override via `OPTIMFLOW_GEMINI_MODEL` (e.g. `gemini-2.5-flash`,
-`gemini-3-flash`, `gemini-2.5-pro`). No rebuild required — a single
-`gcloud run services update ... --update-env-vars=...` flips it live.
+Override via `OPTIMFLOW_GEMINI_MODEL` (e.g. `gemini-2.5-flash`,
+`gemini-3.1-flash-lite-preview`, `gemini-2.5-pro`). No rebuild required —
+a single `gcloud run services update ... --update-env-vars=...` flips it
+live on Cloud Run.
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ from typing import Final
 
 GEMINI_MODEL: str = os.environ.get(
     "OPTIMFLOW_GEMINI_MODEL",
-    "gemini-3.1-flash-lite-preview",
+    "gemini-3-flash-preview",
 )
 
 # ---- Forecast recommendation thresholds -----------------------------------

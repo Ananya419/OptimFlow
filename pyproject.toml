@@ -1,7 +1,7 @@
 [project]
 name = "optimflow"
 version = "1.1.0"
-description = "OptimFlow — the nervous system for live venues. Crowd-orchestration platform for stadiums, built end-to-end on Google Cloud with 5 Google ADK agents on Gemini 3.1 Flash Lite."
+description = "OptimFlow — the nervous system for live venues. Crowd-orchestration platform for stadiums, built end-to-end on Google Cloud with 5 Google ADK agents on Gemini 3 Flash."
 readme = "README.md"
 license = { file = "LICENSE" }
 authors = [

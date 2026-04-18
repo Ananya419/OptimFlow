@@ -21,7 +21,7 @@ Machine-readable context for any AI agent (code-review bot, Gemini judge, Cursor
 | Backend runtime | Python | 3.11 | [`infra/Dockerfile.backend`](infra/Dockerfile.backend) |
 | Backend framework | FastAPI | 0.136+ | [`backend/requirements.txt`](backend/requirements.txt) |
 | Agent framework | Google ADK | 1.31+ | [`backend/agents/adk_runtime.py`](backend/agents/adk_runtime.py) |
-| LLM | **Gemini 3.1 Flash Lite** (`gemini-3.1-flash-lite-preview`) — AI Studio in dev, Vertex AI in prod via `GOOGLE_GENAI_USE_VERTEXAI=1`; override with `OPTIMFLOW_GEMINI_MODEL` (fallback `gemini-2.5-flash`) | preview | [`backend/agents/config.py`](backend/agents/config.py) |
+| LLM | **Gemini 3 Flash** (`gemini-3-flash-preview`) — AI Studio in dev, Vertex AI in prod via `GOOGLE_GENAI_USE_VERTEXAI=1`; override with `OPTIMFLOW_GEMINI_MODEL` (fallback `gemini-2.5-flash`) | preview | [`backend/agents/config.py`](backend/agents/config.py) |
 | Frontend | Next.js | 14.2.15 | [`frontend/package.json`](frontend/package.json) |
 | Frontend language | TypeScript (strict mode) | 5.6.2 | [`frontend/tsconfig.json`](frontend/tsconfig.json) |
 | Test runner (BE) | pytest | 9.x | [`pyproject.toml`](pyproject.toml) |
@@ -95,7 +95,7 @@ Full per-claim-to-file mapping: [`VERIFICATION.md`](VERIFICATION.md) (50+ rows).
 | `GOOGLE_CLOUD_PROJECT` | Target project for Cloud Monitoring + BigQuery + Vertex |
 | `GOOGLE_GENAI_USE_VERTEXAI` | Set to `1` to route Gemini via Vertex AI |
 | `GOOGLE_CLOUD_LOCATION` | Vertex region (default `asia-south1`, override to `us-central1` when model not regional) |
-| `OPTIMFLOW_GEMINI_MODEL` | Override model name (default `gemini-3.1-flash-lite-preview`; fallback `gemini-2.5-flash` if preview 404s in a region) |
+| `OPTIMFLOW_GEMINI_MODEL` | Override model name (default `gemini-3-flash-preview`; fallback `gemini-2.5-flash` if preview 404s in a region) |
 | `OPTIMFLOW_JWT_SECRET` | Staff auth signing key (from Secret Manager in prod) |
 | `OPTIMFLOW_CORS_ORIGINS` | Comma-separated allowlist of frontend origins |
 | `OPTIMFLOW_DISABLE_METRICS=1` | Disable Cloud Monitoring writes locally |
