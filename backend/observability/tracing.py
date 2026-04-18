@@ -9,6 +9,7 @@ Guardrails applied so misconfigured credentials never spam the console:
    given a single-line formatter so if permissions ARE wrong at runtime
    we see one clean line per batch, not a 90-line stack trace each tick.
 """
+
 from __future__ import annotations
 
 import json
@@ -62,6 +63,7 @@ def configure_tracing(service_name: str = "optimflow") -> Any:
     if should_export:
         try:  # pragma: no cover — requires google-cloud-trace
             from opentelemetry.exporter.cloud_trace import CloudTraceSpanExporter
+
             exporter: Any = CloudTraceSpanExporter(project_id=project)  # type: ignore[no-untyped-call]
             provider.add_span_processor(BatchSpanProcessor(exporter))
             log.info("tracing.cloud_trace", extra={"project": project})
@@ -87,6 +89,7 @@ def configure_tracing(service_name: str = "optimflow") -> Any:
 class _NoopTracer:
     def start_as_current_span(self, _name: str, **_: Any) -> Any:
         from contextlib import nullcontext
+
         return nullcontext()
 
 
@@ -95,6 +98,7 @@ class _RateLimitAndStripStack(logging.Filter):
     at most once per minute. Prevents the Cloud Trace exporter from
     flooding stdout when IAM is misconfigured.
     """
+
     _WINDOW = 60.0
 
     def __init__(self) -> None:
@@ -103,6 +107,7 @@ class _RateLimitAndStripStack(logging.Filter):
 
     def filter(self, record: logging.LogRecord) -> bool:
         import time
+
         now = time.monotonic()
         key = record.getMessage()
         last = self._seen.get(key, 0)

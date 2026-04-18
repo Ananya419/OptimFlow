@@ -7,6 +7,7 @@ a destination when possible.
 Called by the Orchestrator after it has picked the action type + target; the
 Ops console surfaces the draft so a human can preview before pushing.
 """
+
 from __future__ import annotations
 
 from typing import Any, Literal
@@ -54,14 +55,17 @@ def fallback_comms(
         z = tools.get_zone_state(zone_id)
     except KeyError:
         return CommsDraft(
-            channel=channel, audience_zone_id=zone_id,
+            channel=channel,
+            audience_zone_id=zone_id,
             title="Crowd tip from OptimFlow",
             body=hint or "A quieter option is nearby — check the map.",
             severity=severity,
         ).model_dump()
 
     title = f"Heads up: {z['name']} is {z['level']}"
-    body_parts = [f"{z['name']} is at {int(z['density']*100)}% capacity with a {z['wait_minutes']} min wait."]
+    body_parts = [
+        f"{z['name']} is at {int(z['density'] * 100)}% capacity with a {z['wait_minutes']} min wait."
+    ]
     if hint:
         body_parts.append(hint)
     else:
@@ -69,6 +73,9 @@ def fallback_comms(
 
     body = " ".join(body_parts)[:200]
     return CommsDraft(
-        channel=channel, audience_zone_id=zone_id,
-        title=title[:80], body=body, severity=severity,
+        channel=channel,
+        audience_zone_id=zone_id,
+        title=title[:80],
+        body=body,
+        severity=severity,
     ).model_dump()

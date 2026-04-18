@@ -3,10 +3,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const LINKS = [
-  { href: "/",     label: "Welcome" },
-  { href: "/map",  label: "Live Map" },
+  { href: "/", label: "Welcome" },
+  { href: "/map", label: "Live Map" },
   { href: "/chat", label: "Concierge" },
-  { href: "/ops",  label: "Ops Console" },
+  { href: "/ops", label: "Ops Console" },
 ];
 
 export default function NavLinks() {
@@ -16,9 +16,12 @@ export default function NavLinks() {
       {LINKS.map(({ href, label }) => {
         const active = href === "/" ? path === "/" : path.startsWith(href);
         return (
-          <Link key={href} href={href}
-                className={active ? "active" : undefined}
-                aria-current={active ? "page" : undefined}>
+          <Link
+            key={href}
+            href={href}
+            className={active ? "active" : undefined}
+            aria-current={active ? "page" : undefined}
+          >
             {label}
           </Link>
         );

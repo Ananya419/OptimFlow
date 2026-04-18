@@ -5,6 +5,7 @@ path and rely on contract-level checks (session id accepted, reset endpoint
 works, no crash). A dedicated unit test exercises the ADK session-cache helper
 with a tiny stub runner.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -24,9 +25,13 @@ def client():
 
 
 def test_attendee_accepts_session_id(client: TestClient):
-    r = client.post("/api/agent/attendee", json={
-        "message": "where to eat?", "session_id": "tab-abc123",
-    })
+    r = client.post(
+        "/api/agent/attendee",
+        json={
+            "message": "where to eat?",
+            "session_id": "tab-abc123",
+        },
+    )
     assert r.status_code == 200
     assert r.json()["reply"]
 
@@ -58,9 +63,7 @@ def test_session_cache_reuses_across_calls():
 
     runner = StubRunner()
     # First call with a session_id creates a session.
-    asyncio.get_event_loop().run_until_complete(
-        adk_runtime.run_adk(runner, "u", "hi", session_id="sess-1")
-    )
+    asyncio.get_event_loop().run_until_complete(adk_runtime.run_adk(runner, "u", "hi", session_id="sess-1"))
     # Second call with the same session_id must REUSE, not recreate.
     asyncio.get_event_loop().run_until_complete(
         adk_runtime.run_adk(runner, "u", "again", session_id="sess-1")
@@ -75,9 +78,7 @@ def test_session_cache_reuses_across_calls():
     assert runner.session_service.created == 2
 
     # A call with no session_id is ephemeral — never cached.
-    asyncio.get_event_loop().run_until_complete(
-        adk_runtime.run_adk(runner, "u", "anon")
-    )
+    asyncio.get_event_loop().run_until_complete(adk_runtime.run_adk(runner, "u", "anon"))
     # Cached keys should still only contain the one we set.
     cache_keys = {k for k in adk_runtime._SESSION_CACHE if k[0] == id(runner)}
     assert cache_keys == {(id(runner), "sess-1")}

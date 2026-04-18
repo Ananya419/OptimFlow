@@ -3,6 +3,7 @@
 Redis-ready: the publish/subscribe surface mirrors redis.asyncio.Redis so swapping
 in Redis pub/sub later is a one-file change. For the demo we keep it local.
 """
+
 from __future__ import annotations
 
 import asyncio

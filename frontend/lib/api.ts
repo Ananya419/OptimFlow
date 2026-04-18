@@ -67,7 +67,14 @@ export interface ApplyResult {
 
 export async function applyOpsAction(
   token: string,
-  action: { type: string; target: string; rationale?: string; title?: string; body?: string; severity?: string },
+  action: {
+    type: string;
+    target: string;
+    rationale?: string;
+    title?: string;
+    body?: string;
+    severity?: string;
+  },
 ): Promise<ApplyResult> {
   const r = await fetch(`${BASE}/api/ops/apply`, {
     method: "POST",

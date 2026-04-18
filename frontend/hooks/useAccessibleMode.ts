@@ -14,7 +14,11 @@ const STORAGE_KEY = "optimflow.accessibleMode";
  * Side-effect: sets `data-accessible="on"` on <html> so CSS hooks can
  * style everything inside from one selector without prop-drilling.
  */
-export function useAccessibleMode(): { on: boolean; toggle: () => void; set: (v: boolean) => void } {
+export function useAccessibleMode(): {
+  on: boolean;
+  toggle: () => void;
+  set: (v: boolean) => void;
+} {
   const [on, setOn] = useState<boolean>(false);
 
   useEffect(() => {
@@ -28,17 +32,19 @@ export function useAccessibleMode(): { on: boolean; toggle: () => void; set: (v:
           window.matchMedia("(prefers-contrast: more)").matches ||
           window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       }
-    } catch { /* localStorage can fail in private mode */ }
+    } catch {
+      /* localStorage can fail in private mode */
+    }
     setOn(initial);
   }, []);
 
   useEffect(() => {
     try {
-      document.documentElement.setAttribute(
-        "data-accessible", on ? "on" : "off",
-      );
+      document.documentElement.setAttribute("data-accessible", on ? "on" : "off");
       window.localStorage.setItem(STORAGE_KEY, on ? "1" : "0");
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }, [on]);
 
   const toggle = useCallback(() => setOn((v) => !v), []);

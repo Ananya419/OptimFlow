@@ -4,6 +4,7 @@ The Crowd Flow Score collapses density, wait time, pressure, and risk into one
 0–100 number per zone. Higher = healthier. The formula is intentionally simple
 and explainable — judges and ops staff can read it off a page.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -18,9 +19,9 @@ PRESSURE_WEIGHT: Final[int] = 20
 RISK_WEIGHT: Final[int] = 10
 
 # ---- Clamp bounds — contributions pin at 1.0 beyond these -------------------
-DENSITY_CLAMP: Final[float] = 1.5           # density / DENSITY_CLAMP -> [0, 1]
+DENSITY_CLAMP: Final[float] = 1.5  # density / DENSITY_CLAMP -> [0, 1]
 WAIT_MINUTES_CLAMP: Final[int] = 15
-PRESSURE_UNITS_PER_MIN: Final[int] = 60     # convert per-second flow to per-minute pressure
+PRESSURE_UNITS_PER_MIN: Final[int] = 60  # convert per-second flow to per-minute pressure
 
 # ---- Congestion bands (see congestion_level) -------------------------------
 CRITICAL_DENSITY: Final[float] = 0.95
@@ -45,20 +46,10 @@ def crowd_flow_score(z: Zone) -> int:
     """Return an integer 0..100 — higher is healthier."""
     d = min(z.density, DENSITY_CLAMP) / DENSITY_CLAMP
     w = min(z.wait_minutes, WAIT_MINUTES_CLAMP) / WAIT_MINUTES_CLAMP
-    pressure_raw = (
-        max(0.0, z.inflow_rate - z.outflow_rate)
-        / max(z.capacity, 1)
-        * PRESSURE_UNITS_PER_MIN
-    )
+    pressure_raw = max(0.0, z.inflow_rate - z.outflow_rate) / max(z.capacity, 1) * PRESSURE_UNITS_PER_MIN
     pressure = min(pressure_raw, 1.0)
     risk = 1.0 if (z.density > CRITICAL_DENSITY and z.inflow_rate > z.outflow_rate) else 0.0
-    score = (
-        100
-        - DENSITY_WEIGHT * d
-        - WAIT_WEIGHT * w
-        - PRESSURE_WEIGHT * pressure
-        - RISK_WEIGHT * risk
-    )
+    score = 100 - DENSITY_WEIGHT * d - WAIT_WEIGHT * w - PRESSURE_WEIGHT * pressure - RISK_WEIGHT * risk
     return max(0, min(100, round(score)))
 
 
@@ -85,14 +76,21 @@ def forecast(z: Zone, horizon_minutes: int = 2) -> ForecastResult:
     delta_per_min = z.inflow_rate - z.outflow_rate
     predicted_occ = int(z.occupancy + delta_per_min * horizon_minutes)
     predicted_occ = max(
-        0, min(int(z.capacity * FORECAST_SATURATION_MULTIPLIER), predicted_occ),
+        0,
+        min(int(z.capacity * FORECAST_SATURATION_MULTIPLIER), predicted_occ),
     )
     predicted_density = predicted_occ / z.capacity if z.capacity else 0.0
     # Build a temporary zone snapshot to reuse scoring logic.
     shadow = Zone(
-        id=z.id, name=z.name, kind=z.kind, capacity=z.capacity,
-        x=z.x, y=z.y, occupancy=predicted_occ,
-        inflow_rate=z.inflow_rate, outflow_rate=z.outflow_rate,
+        id=z.id,
+        name=z.name,
+        kind=z.kind,
+        capacity=z.capacity,
+        x=z.x,
+        y=z.y,
+        occupancy=predicted_occ,
+        inflow_rate=z.inflow_rate,
+        outflow_rate=z.outflow_rate,
         neighbors=z.neighbors,
     )
     return ForecastResult(

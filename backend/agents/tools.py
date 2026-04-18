@@ -7,6 +7,7 @@ as the LLM-facing tool description.
 Design rule: tools NEVER make up numbers. They always return current engine
 state so the agent's answers are traceable.
 """
+
 from __future__ import annotations
 
 import time
@@ -148,6 +149,10 @@ def suggest_redirect(from_zone: str, to_zone: str) -> dict[str, Any]:
 
 # ---- registry exposed to both ADK and fallback agents -----------------
 ATTENDEE_TOOLS = [
-    get_zone_state, get_all_zones, get_wait_time, get_best_route, forecast_zone,
+    get_zone_state,
+    get_all_zones,
+    get_wait_time,
+    get_best_route,
+    forecast_zone,
 ]
 OPERATIONS_TOOLS = [*ATTENDEE_TOOLS, dispatch_alert, suggest_redirect]

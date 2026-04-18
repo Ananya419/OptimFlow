@@ -5,6 +5,7 @@ critical / congested zones plus detailed flags. Used by the Orchestrator as the
 first step of every planning cycle so downstream decisions have a common
 snapshot.
 """
+
 from __future__ import annotations
 
 from typing import Any

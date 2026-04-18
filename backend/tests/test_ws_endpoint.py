@@ -1,4 +1,5 @@
 """WebSocket endpoint — full snapshot on connect, diff frames thereafter."""
+
 from __future__ import annotations
 
 from fastapi.testclient import TestClient

@@ -9,6 +9,7 @@ Payload schema (`type`="tick"):
 
 Clients merge diffs by id. Steady-state payload is typically <200 B.
 """
+
 from __future__ import annotations
 
 import asyncio

@@ -1,5 +1,4 @@
-export type ZoneKind =
-  | "gate" | "seating" | "food" | "restroom" | "concourse" | "exit" | "merch";
+export type ZoneKind = "gate" | "seating" | "food" | "restroom" | "concourse" | "exit" | "merch";
 
 export type CongestionLevel = "calm" | "building" | "congested" | "critical";
 
@@ -57,6 +56,19 @@ export interface AttendeeReply {
   engine: string;
 }
 
-export interface GraphNode { id: string; name: string; kind: ZoneKind; x: number; y: number; }
-export interface GraphEdge { from: string; to: string; walk_seconds: number; }
-export interface Graph { nodes: GraphNode[]; edges: GraphEdge[]; }
+export interface GraphNode {
+  id: string;
+  name: string;
+  kind: ZoneKind;
+  x: number;
+  y: number;
+}
+export interface GraphEdge {
+  from: string;
+  to: string;
+  walk_seconds: number;
+}
+export interface Graph {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}

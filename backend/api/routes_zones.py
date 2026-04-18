@@ -1,4 +1,5 @@
 """Read-only zone APIs for the attendee PWA + staff console."""
+
 from __future__ import annotations
 
 import hashlib
@@ -9,12 +10,17 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from starlette.responses import Response as StarletteResponse
 
 from backend.agents import tools
-from backend.security.auth import rate_limit
+from backend.security.auth import (
+    RATE_LIMIT_AGENT_PER_MIN,
+    RATE_LIMIT_GRAPH_PER_MIN,
+    RATE_LIMIT_READ_PER_MIN,
+    rate_limit,
+)
 
 router = APIRouter(prefix="/api/zones", tags=["zones"])
 
 
-@router.get("", dependencies=[Depends(rate_limit(240))])
+@router.get("", dependencies=[Depends(rate_limit(RATE_LIMIT_READ_PER_MIN))])
 async def list_zones(
     kind: str | None = Query(default=None, max_length=20),
 ) -> list[dict[str, object]]:
@@ -41,10 +47,10 @@ def _graph_payload() -> dict[str, list[dict[str, object]]]:
     zone configuration — safe to cache for the process lifetime.
     """
     from backend.runtime import get_engine
+
     eng = get_engine()
     nodes: list[dict[str, object]] = [
-        {"id": z.id, "name": z.name, "kind": z.kind, "x": z.x, "y": z.y}
-        for z in eng.zones.values()
+        {"id": z.id, "name": z.name, "kind": z.kind, "x": z.x, "y": z.y} for z in eng.zones.values()
     ]
     seen: set[tuple[str, str]] = set()
     edges: list[dict[str, object]] = []
@@ -67,7 +73,7 @@ def _graph_etag() -> str:
     return '"' + hashlib.sha256(body).hexdigest()[:16] + '"'
 
 
-@router.get("/graph", dependencies=[Depends(rate_limit(60))], response_model=None)
+@router.get("/graph", dependencies=[Depends(rate_limit(RATE_LIMIT_GRAPH_PER_MIN))], response_model=None)
 async def zone_graph(
     response: Response,
     if_none_match: str | None = Header(default=None),
@@ -96,7 +102,7 @@ async def zone_graph(
     return _graph_payload()
 
 
-@router.get("/{zone_id}", dependencies=[Depends(rate_limit(240))])
+@router.get("/{zone_id}", dependencies=[Depends(rate_limit(RATE_LIMIT_READ_PER_MIN))])
 async def get_zone(zone_id: str) -> dict[str, object]:
     """Return live state for a single zone.
 
@@ -116,7 +122,7 @@ async def get_zone(zone_id: str) -> dict[str, object]:
         raise HTTPException(404, "unknown_zone") from e
 
 
-@router.get("/{zone_id}/forecast", dependencies=[Depends(rate_limit(120))])
+@router.get("/{zone_id}/forecast", dependencies=[Depends(rate_limit(RATE_LIMIT_AGENT_PER_MIN * 2))])
 async def zone_forecast(zone_id: str, horizon_min: int = 2) -> dict[str, object]:
     """Forecast a zone's occupancy and Flow Score `horizon_min` minutes ahead.
 
@@ -137,7 +143,7 @@ async def zone_forecast(zone_id: str, horizon_min: int = 2) -> dict[str, object]
         raise HTTPException(404, "unknown_zone") from e
 
 
-@router.get("/route/{start}/{dest}", dependencies=[Depends(rate_limit(120))])
+@router.get("/route/{start}/{dest}", dependencies=[Depends(rate_limit(RATE_LIMIT_AGENT_PER_MIN * 2))])
 async def route(start: str, dest: str, optimize: str = "comfort") -> dict[str, object]:
     """Best walking path from `start` to `dest` through the zone graph.
 

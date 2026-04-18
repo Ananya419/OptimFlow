@@ -1,4 +1,5 @@
 """Hypothesis property-based tests for scoring + routing invariants."""
+
 from __future__ import annotations
 
 from hypothesis import given, settings
@@ -8,12 +9,17 @@ from backend.core.scoring import congestion_level, crowd_flow_score, forecast
 from backend.core.zone import Zone
 
 
-def _zone(occupancy: int, capacity: int, inflow: float, outflow: float,
-          kind: str = "food") -> Zone:
+def _zone(occupancy: int, capacity: int, inflow: float, outflow: float, kind: str = "food") -> Zone:
     return Zone(
-        id="z", name="Z", kind=kind, capacity=capacity,
-        x=0.0, y=0.0, occupancy=occupancy,
-        inflow_rate=inflow, outflow_rate=outflow,
+        id="z",
+        name="Z",
+        kind=kind,
+        capacity=capacity,
+        x=0.0,
+        y=0.0,
+        occupancy=occupancy,
+        inflow_rate=inflow,
+        outflow_rate=outflow,
     )
 
 
@@ -61,8 +67,7 @@ def test_forecast_clamps_within_expected_range(horizon, capacity, occupancy):
 def test_concourse_balanced_flow_stays_healthy(occupancy):
     """A concourse (high service rate) with balanced flow and moderate
     density should stay healthy — no wait-time penalty is triggered."""
-    z = _zone(occupancy, capacity=10000, inflow=10.0, outflow=10.0,
-              kind="concourse")
+    z = _zone(occupancy, capacity=10000, inflow=10.0, outflow=10.0, kind="concourse")
     # Below 20% capacity the wait-time queue heuristic returns 0.
     if z.density < 0.2:
         assert crowd_flow_score(z) >= 90

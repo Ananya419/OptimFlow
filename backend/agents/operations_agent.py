@@ -17,6 +17,7 @@ Forecast as sub-tools — it is counted as the Concierge, not a specialist.)
 See docs/adr/0002-grounded-tool-calling.md for the rationale. Prefer importing
 from `backend.agents.orchestrator_agent` directly in new code.
 """
+
 from __future__ import annotations
 
 from backend.agents.orchestrator_agent import propose_actions

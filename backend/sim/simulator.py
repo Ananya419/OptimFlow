@@ -9,6 +9,7 @@ Runs a compressed match cycle in ~10 real minutes:
 
 The `chaos` slider (0..1) injects extra random spikes for live demos.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -28,14 +29,14 @@ PHASE_DURATION_SEC: Final[int] = 120
 PHASES: Final[list[tuple[str, int]]] = [
     ("pre_match", PHASE_DURATION_SEC),
     ("quarter_1", PHASE_DURATION_SEC),
-    ("halftime",  PHASE_DURATION_SEC),
+    ("halftime", PHASE_DURATION_SEC),
     ("quarter_2", PHASE_DURATION_SEC),
-    ("exit",      PHASE_DURATION_SEC),
+    ("exit", PHASE_DURATION_SEC),
 ]
 
 # ---- Gate-drain rates (fraction of occupancy moved to concourses per step) --
 GATE_DRAIN_FACTOR_NORMAL: Final[float] = 0.55
-GATE_DRAIN_FACTOR_SOFT:   Final[float] = 0.25
+GATE_DRAIN_FACTOR_SOFT: Final[float] = 0.25
 
 # ---- Simulator inner loop tick ---------------------------------------------
 STEP_INTERVAL_SEC: Final[float] = 1.0
@@ -175,8 +176,9 @@ class Simulator:
         elif phase == "halftime":
             # Mass movement: seating -> concourses -> food/restrooms.
             for seat in ("seat_n", "seat_s", "seat_e", "seat_w"):
-                target_conc = {"seat_n": "con_n", "seat_s": "con_s",
-                               "seat_e": "con_e", "seat_w": "con_w"}[seat]
+                target_conc = {"seat_n": "con_n", "seat_s": "con_s", "seat_e": "con_e", "seat_w": "con_w"}[
+                    seat
+                ]
                 await self._route(seat, target_conc, r.randint(80, 130))
             # Concourses overflow to food courts & restrooms — deliberately lopsided.
             await self._route("con_n", "food_1", r.randint(25, 40))
@@ -194,15 +196,18 @@ class Simulator:
                 await self._route(rr, self._nearest_concourse(rr), r.randint(8, 14))
 
         elif phase == "quarter_2":
-            for conc, seat in (("con_n","seat_n"),("con_s","seat_s"),
-                               ("con_e","seat_e"),("con_w","seat_w")):
+            for conc, seat in (
+                ("con_n", "seat_n"),
+                ("con_s", "seat_s"),
+                ("con_e", "seat_e"),
+                ("con_w", "seat_w"),
+            ):
                 await self._route(conc, seat, r.randint(25, 50))
 
         elif phase == "exit":
             # Exit surge: seating -> concourses -> gates -> exit ramp.
-            for seat in ("seat_n","seat_s","seat_e","seat_w"):
-                target = {"seat_n":"con_n","seat_s":"con_s",
-                          "seat_e":"con_e","seat_w":"con_w"}[seat]
+            for seat in ("seat_n", "seat_s", "seat_e", "seat_w"):
+                target = {"seat_n": "con_n", "seat_s": "con_s", "seat_e": "con_e", "seat_w": "con_w"}[seat]
                 await self._route(seat, target, r.randint(80, 140))
             # Everyone funnels to south ramp (deliberately creates pressure).
             await self._route("con_n", "con_s", r.randint(40, 70))
@@ -238,11 +243,18 @@ class Simulator:
         concourse rather than teleporting back to seating.
         """
         mapping = {
-            "food_1": "con_n", "food_2": "con_n",
-            "food_3": "con_w", "food_4": "con_e",
-            "food_5": "con_s", "food_6": "con_s",
-            "rest_1": "con_w", "rest_2": "con_w", "rest_3": "con_w",
-            "rest_4": "con_e", "rest_5": "con_e", "rest_6": "con_e",
+            "food_1": "con_n",
+            "food_2": "con_n",
+            "food_3": "con_w",
+            "food_4": "con_e",
+            "food_5": "con_s",
+            "food_6": "con_s",
+            "rest_1": "con_w",
+            "rest_2": "con_w",
+            "rest_3": "con_w",
+            "rest_4": "con_e",
+            "rest_5": "con_e",
+            "rest_6": "con_e",
         }
         return mapping.get(zone_id, "con_n")
 
@@ -255,9 +267,9 @@ class Simulator:
                 for the pre-match surge.
         """
         factor = GATE_DRAIN_FACTOR_SOFT if soft else GATE_DRAIN_FACTOR_NORMAL
-        for gid in ("gate_a","gate_b","gate_c","gate_d","gate_e","gate_f","gate_g"):
+        for gid in ("gate_a", "gate_b", "gate_c", "gate_d", "gate_e", "gate_f", "gate_g"):
             z = self.engine.zones[gid]
             n = max(0, int(z.occupancy * factor))
             if n:
-                target = "con_n" if gid in ("gate_a","gate_b","gate_c","gate_d") else "con_s"
+                target = "con_n" if gid in ("gate_a", "gate_b", "gate_c", "gate_d") else "con_s"
                 await self.engine.move(gid, target, n)

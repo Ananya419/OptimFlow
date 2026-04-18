@@ -30,6 +30,8 @@ frontend/node_modules/
 .coverage
 .coverage.*
 coverage.xml
+coverage/
+frontend/coverage/
 htmlcov/
 tsconfig.tsbuildinfo
 frontend/tsconfig.tsbuildinfo

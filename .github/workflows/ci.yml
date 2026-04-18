@@ -40,8 +40,11 @@ jobs:
           pip install -r backend/requirements.txt
           pip install ruff mypy pytest pytest-cov pytest-asyncio hypothesis
 
-      - name: ruff
+      - name: ruff (lint)
         run: ruff check backend
+
+      - name: ruff (format check)
+        run: ruff format --check backend
 
       - name: mypy --strict (whole backend, excluding tests)
         run: mypy backend --strict --exclude 'backend/tests'
@@ -55,7 +58,7 @@ jobs:
           GITLEAKS_LICENSE: ""           # not required for OSS repos
 
   frontend:
-    name: frontend · tsc --strict · vitest · next build
+    name: frontend · eslint · prettier · tsc · vitest · next build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -73,11 +76,17 @@ jobs:
       - name: Install frontend deps
         run: npm ci
 
+      - name: eslint (Next + @typescript-eslint, --max-warnings=0)
+        run: npm run lint
+
+      - name: prettier --check
+        run: npm run format:check
+
       - name: tsc --strict + noUnusedLocals + noUnusedParameters
         run: npx tsc --noEmit
 
-      - name: vitest
-        run: npm test
+      - name: vitest + coverage thresholds
+        run: npm run test:coverage
 
       - name: next build
         run: npm run build

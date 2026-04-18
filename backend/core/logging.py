@@ -11,6 +11,7 @@ Usage:
     configure_logging()
     log.info("engine.tick", extra={"zones": 27, "alerts": 1})
 """
+
 from __future__ import annotations
 
 import json
@@ -41,10 +42,28 @@ class CloudLoggingFormatter(logging.Formatter):
         }
         # Attach any structured extras (fields that aren't stock LogRecord attrs).
         reserved = {
-            "args", "asctime", "created", "exc_info", "exc_text", "filename",
-            "funcName", "levelname", "levelno", "lineno", "message", "module",
-            "msecs", "msg", "name", "pathname", "process", "processName",
-            "relativeCreated", "stack_info", "thread", "threadName",
+            "args",
+            "asctime",
+            "created",
+            "exc_info",
+            "exc_text",
+            "filename",
+            "funcName",
+            "levelname",
+            "levelno",
+            "lineno",
+            "message",
+            "module",
+            "msecs",
+            "msg",
+            "name",
+            "pathname",
+            "process",
+            "processName",
+            "relativeCreated",
+            "stack_info",
+            "thread",
+            "threadName",
             "taskName",
         }
         extras = {k: v for k, v in record.__dict__.items() if k not in reserved}
@@ -77,8 +96,9 @@ log = logging.getLogger("optimflow")
 _audit = logging.getLogger("optimflow.audit")
 
 
-def audit(event: str, *, actor: str = "anonymous", action: str, target: str = "",
-          result: str = "ok", **extra: Any) -> None:
+def audit(
+    event: str, *, actor: str = "anonymous", action: str, target: str = "", result: str = "ok", **extra: Any
+) -> None:
     """Emit a structured audit-log entry for a privileged action.
 
     Always goes via the root handler (which is our Cloud Logging JSON formatter),

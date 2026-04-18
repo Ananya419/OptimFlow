@@ -8,6 +8,7 @@ chart of the stadium's health.
 Activation: set `GOOGLE_CLOUD_PROJECT` + runtime service account has
 `roles/monitoring.metricWriter`. Without credentials this module is a no-op.
 """
+
 from __future__ import annotations
 
 import logging
@@ -30,6 +31,7 @@ def _get_client() -> Any | None:
         return _client
     try:  # pragma: no cover — requires google-cloud-monitoring + creds
         from google.cloud import monitoring_v3
+
         _client = monitoring_v3.MetricServiceClient()
         log.info("metrics.cloud_monitoring_ready", extra={"project": _PROJECT})
     except Exception as e:
@@ -38,8 +40,7 @@ def _get_client() -> Any | None:
     return _client
 
 
-def write_tick_metric(avg_score: float, critical: int, congested: int,
-                      zones: int) -> None:
+def write_tick_metric(avg_score: float, critical: int, congested: int, zones: int) -> None:
     """Write one data point to `custom.googleapis.com/optimflow/crowd_flow_score`.
 
     Also writes two sibling metrics for critical / congested zone counts so a
@@ -52,6 +53,7 @@ def write_tick_metric(avg_score: float, critical: int, congested: int,
         return
     try:  # pragma: no cover
         from google.cloud import monitoring_v3
+
         project_name = f"projects/{_PROJECT}"
         now_seconds = int(time.time())
 
@@ -61,22 +63,21 @@ def write_tick_metric(avg_score: float, critical: int, congested: int,
             series.resource.type = "global"
             series.resource.labels["project_id"] = _PROJECT
             series.metric.labels["zones"] = str(zones)
-            point = monitoring_v3.Point({
-                "interval": {"end_time": {"seconds": now_seconds}},
-                "value": {"double_value": float(value)},
-            })
+            point = monitoring_v3.Point(
+                {
+                    "interval": {"end_time": {"seconds": now_seconds}},
+                    "value": {"double_value": float(value)},
+                }
+            )
             series.points = [point]
             return series
 
         client.create_time_series(
             name=project_name,
             time_series=[
-                make_series("custom.googleapis.com/optimflow/crowd_flow_score",
-                            avg_score),
-                make_series("custom.googleapis.com/optimflow/critical_zones",
-                            float(critical)),
-                make_series("custom.googleapis.com/optimflow/congested_zones",
-                            float(congested)),
+                make_series("custom.googleapis.com/optimflow/crowd_flow_score", avg_score),
+                make_series("custom.googleapis.com/optimflow/critical_zones", float(critical)),
+                make_series("custom.googleapis.com/optimflow/congested_zones", float(congested)),
             ],
         )
     except Exception as e:

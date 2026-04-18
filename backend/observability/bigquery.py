@@ -21,6 +21,7 @@ Schema:
 Activation: `GOOGLE_CLOUD_PROJECT` set + runtime SA has `roles/bigquery.dataEditor`
 on the `optimflow_events` dataset. Without creds, this module is a no-op.
 """
+
 from __future__ import annotations
 
 import logging
@@ -62,9 +63,9 @@ def _get_client() -> Any | None:
         return _client
     try:  # pragma: no cover — requires google-cloud-bigquery + creds
         from google.cloud import bigquery
+
         _client = bigquery.Client(project=_PROJECT)
-        log.info("bigquery.ready", extra={"project": _PROJECT,
-                                          "dataset": _DATASET, "table": _TABLE})
+        log.info("bigquery.ready", extra={"project": _PROJECT, "dataset": _DATASET, "table": _TABLE})
     except Exception as e:
         log.info("bigquery.disabled", extra={"reason": str(e)})
         _client = None
@@ -85,6 +86,7 @@ def _ensure_table() -> bool:
     try:  # pragma: no cover
         from google.cloud import bigquery
         from google.cloud.exceptions import NotFound
+
         dataset_ref = bigquery.DatasetReference(_PROJECT, _DATASET)
         try:
             client.get_dataset(dataset_ref)
@@ -108,7 +110,8 @@ def _ensure_table() -> bool:
             )
             # Partition by day for cheap queries.
             table.time_partitioning = bigquery.TimePartitioning(
-                type_=bigquery.TimePartitioningType.DAY, field="ts")
+                type_=bigquery.TimePartitioningType.DAY, field="ts"
+            )
             client.create_table(table, exists_ok=True)
             log.info("bigquery.table_created", extra={"table": _TABLE})
         _table_ready = True

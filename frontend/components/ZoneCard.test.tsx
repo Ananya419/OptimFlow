@@ -5,12 +5,20 @@ import ZoneCard from "./ZoneCard";
 import type { ZoneState } from "@/lib/types";
 
 const base: ZoneState = {
-  id: "food_1", name: "Food Court 1", kind: "food",
-  capacity: 180, occupancy: 100,
-  density: 0.55, inflow_per_min: 8.2, outflow_per_min: 4.1,
-  wait_minutes: 6.3, trend: "rising",
-  score: 72, level: "building",
-  x: 340, y: 155,
+  id: "food_1",
+  name: "Food Court 1",
+  kind: "food",
+  capacity: 180,
+  occupancy: 100,
+  density: 0.55,
+  inflow_per_min: 8.2,
+  outflow_per_min: 4.1,
+  wait_minutes: 6.3,
+  trend: "rising",
+  score: 72,
+  level: "building",
+  x: 340,
+  y: 155,
 };
 
 describe("ZoneCard", () => {

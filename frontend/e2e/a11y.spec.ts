@@ -16,15 +16,17 @@ const BLOCKING = ["critical", "serious"] as const;
 async function scanAndAssert(page: import("@playwright/test").Page, label: string) {
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa"])
-    .disableRules(["color-contrast"])  // checked separately via Lighthouse
+    .disableRules(["color-contrast"]) // checked separately via Lighthouse
     .analyze();
 
   const blocking = results.violations.filter((v) =>
     (BLOCKING as readonly string[]).includes(v.impact ?? "minor"),
   );
   if (blocking.length) {
-    console.log(`\n[a11y] ${label} blocking violations:\n` +
-      blocking.map(v => `  - ${v.id} (${v.impact}): ${v.help}`).join("\n"));
+    console.log(
+      `\n[a11y] ${label} blocking violations:\n` +
+        blocking.map((v) => `  - ${v.id} (${v.impact}): ${v.help}`).join("\n"),
+    );
   }
   expect.soft(blocking, `axe violations on ${label}`).toEqual([]);
 }

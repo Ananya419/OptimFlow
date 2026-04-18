@@ -17,7 +17,9 @@ export default function ChatPage() {
           <h2>Pick your location</h2>
           <span className="status-chip" aria-live="polite">
             {locName ? (
-              <>📍 You are at <b>&nbsp;{locName}</b></>
+              <>
+                📍 You are at <b>&nbsp;{locName}</b>
+              </>
             ) : (
               "Tap a zone →"
             )}
@@ -28,16 +30,16 @@ export default function ChatPage() {
           <div className="info-banner" style={{ marginBottom: 10 }}>
             <span aria-hidden>💡</span>
             <span>
-              Click any zone on the map so the concierge can give you a walking route.
-              Without a location it can still answer general questions like "which food court is calmest?".
+              Click any zone on the map so the concierge can give you a walking route. Without a
+              location it can still answer general questions like "which food court is calmest?".
             </span>
           </div>
         ) : (
           <div className="info-banner" style={{ marginBottom: 10 }}>
             <span aria-hidden>✅</span>
             <span>
-              Location set to <b>{locName}</b>. Every recommendation now includes a walking time
-              via the <code>get_best_route</code> tool.{" "}
+              Location set to <b>{locName}</b>. Every recommendation now includes a walking time via
+              the <code>get_best_route</code> tool.{" "}
               <button
                 className="btn ghost small"
                 style={{ marginLeft: 8 }}

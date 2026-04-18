@@ -14,10 +14,10 @@ export default function AccessibleModeToggle() {
       onClick={toggle}
       className={`a11y-toggle${on ? " on" : ""}`}
     >
-      <span aria-hidden className="a11y-icon">{on ? "🅰" : "🅰"}</span>
-      <span className="a11y-label">
-        {on ? "Accessible: on" : "Accessible mode"}
+      <span aria-hidden className="a11y-icon">
+        {on ? "🅰" : "🅰"}
       </span>
+      <span className="a11y-label">{on ? "Accessible: on" : "Accessible mode"}</span>
     </button>
   );
 }

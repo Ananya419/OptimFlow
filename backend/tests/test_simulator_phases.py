@@ -4,6 +4,7 @@ Exercises the 5-phase match cycle (`pre_match`, `quarter_1`, `halftime`,
 `quarter_2`, `exit`) by fast-forwarding the simulator clock and asserting
 the macro shape of the resulting engine state changes.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -31,6 +32,7 @@ async def test_pre_match_phase_drives_gate_inflow():
     eng = get_engine()
 
     import time as _time
+
     sim._start_ts = _time.monotonic() - 30  # 30s into pre_match
     total_before = sum(z.occupancy for z in eng.zones.values())
     await sim._step()
@@ -50,22 +52,18 @@ async def test_halftime_moves_seating_to_concourses():
     for zid in ("seat_n", "seat_s", "seat_e", "seat_w"):
         await eng.enter(zid, 500)
 
-    seats_before = sum(eng.zones[z].occupancy
-                       for z in ("seat_n", "seat_s", "seat_e", "seat_w"))
-    conc_before = sum(eng.zones[z].occupancy
-                      for z in ("con_n", "con_s", "con_e", "con_w"))
+    seats_before = sum(eng.zones[z].occupancy for z in ("seat_n", "seat_s", "seat_e", "seat_w"))
+    conc_before = sum(eng.zones[z].occupancy for z in ("con_n", "con_s", "con_e", "con_w"))
 
     sim._start_ts = _time.monotonic() - (2 * 120 + 30)  # 30s into halftime
     assert sim.state().phase == "halftime"
     await sim._step()
 
-    seats_after = sum(eng.zones[z].occupancy
-                      for z in ("seat_n", "seat_s", "seat_e", "seat_w"))
-    conc_after = sum(eng.zones[z].occupancy
-                     for z in ("con_n", "con_s", "con_e", "con_w"))
+    seats_after = sum(eng.zones[z].occupancy for z in ("seat_n", "seat_s", "seat_e", "seat_w"))
+    conc_after = sum(eng.zones[z].occupancy for z in ("con_n", "con_s", "con_e", "con_w"))
 
-    assert seats_after < seats_before    # seating depleted
-    assert conc_after > conc_before      # concourse filled
+    assert seats_after < seats_before  # seating depleted
+    assert conc_after > conc_before  # concourse filled
 
 
 @pytest.mark.asyncio

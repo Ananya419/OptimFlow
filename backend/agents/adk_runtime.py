@@ -18,6 +18,7 @@ This module also:
     automatically when set, same Python code runs in dev (AI Studio) or prod
     (Vertex AI).
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -79,8 +80,7 @@ def _tool_span(name: str, args: dict[str, Any]) -> Any:
         # Hash the args so we don't leak PII into traces, but can group by call.
         args_repr = json.dumps(args, default=str, sort_keys=True)[:512]
         span.set_attribute("tool.name", name)
-        span.set_attribute("tool.args_hash",
-                           hashlib.sha256(args_repr.encode()).hexdigest()[:16])
+        span.set_attribute("tool.args_hash", hashlib.sha256(args_repr.encode()).hexdigest()[:16])
         span.set_attribute("tool.args_bytes", len(args_repr))
         yield span
     except Exception as exc:  # pragma: no cover — record and re-raise
@@ -130,6 +130,7 @@ def build_adk_agent(
         if response_schema is not None:
             try:
                 from google.genai import types as gtypes
+
                 agent_kwargs["generate_content_config"] = gtypes.GenerateContentConfig(
                     response_mime_type="application/json",
                     response_schema=response_schema,
@@ -170,15 +171,21 @@ async def run_adk(
 
     agent_name = getattr(getattr(runner, "agent", None), "name", "agent")
     turn_start = time.monotonic()
-    log.info("agent.turn_start", extra={
-        "agent": agent_name, "user_id": user_id, "session_id": session_id,
-    })
+    log.info(
+        "agent.turn_start",
+        extra={
+            "agent": agent_name,
+            "user_id": user_id,
+            "session_id": session_id,
+        },
+    )
 
     key = (id(runner), session_id or f"ephemeral-{user_id}")
     session = _SESSION_CACHE.get(key)
     if session is None:
         session = await runner.session_service.create_session(
-            app_name="optimflow", user_id=user_id,
+            app_name="optimflow",
+            user_id=user_id,
         )
         if session_id is not None:
             _SESSION_CACHE[key] = session
@@ -190,7 +197,9 @@ async def run_adk(
     tool_calls: list[dict[str, Any]] = []
 
     async for event in runner.run_async(
-        user_id=user_id, session_id=session.id, new_message=content,  # type: ignore[attr-defined]
+        user_id=user_id,
+        session_id=session.id,  # type: ignore[attr-defined]
+        new_message=content,
     ):
         if event.content and event.content.parts:
             for p in event.content.parts:
@@ -201,10 +210,15 @@ async def run_adk(
                     args_dict = dict(fc.args or {})
                     pending[k] = {"name": fc.name, "args": args_dict, "_span_started": time.monotonic()}
                     # Tool-call observability: structured log + Cloud Trace span start.
-                    log.info("agent.tool_call", extra={
-                        "agent": agent_name, "tool": fc.name,
-                        "user_id": user_id, "session_id": session_id,
-                    })
+                    log.info(
+                        "agent.tool_call",
+                        extra={
+                            "agent": agent_name,
+                            "tool": fc.name,
+                            "user_id": user_id,
+                            "session_id": session_id,
+                        },
+                    )
                 elif fr is not None:
                     k = getattr(fr, "id", None) or fr.name
                     slot = pending.pop(k, {"name": fr.name, "args": {}})
@@ -215,20 +229,29 @@ async def run_adk(
                     with _tool_span(fr.name, slot.get("args", {})):
                         # Zero-duration span that still tags the flamegraph.
                         pass
-                    tool_calls.append({
-                        "name": slot["name"], "args": slot["args"],
-                        "result": slot["result"],
-                    })
+                    tool_calls.append(
+                        {
+                            "name": slot["name"],
+                            "args": slot["args"],
+                            "result": slot["result"],
+                        }
+                    )
         if event.is_final_response() and event.content and event.content.parts:
             for p in event.content.parts:
                 if getattr(p, "text", None):
                     chunks.append(p.text)
 
     duration_ms = (time.monotonic() - turn_start) * 1000.0
-    log.info("agent.turn_end", extra={
-        "agent": agent_name, "user_id": user_id, "session_id": session_id,
-        "duration_ms": round(duration_ms, 2), "tool_count": len(tool_calls),
-    })
+    log.info(
+        "agent.turn_end",
+        extra={
+            "agent": agent_name,
+            "user_id": user_id,
+            "session_id": session_id,
+            "duration_ms": round(duration_ms, 2),
+            "tool_count": len(tool_calls),
+        },
+    )
 
     return {"reply": "\n".join(chunks).strip(), "tool_calls": tool_calls}
 

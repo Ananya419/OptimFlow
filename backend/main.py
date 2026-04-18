@@ -2,6 +2,7 @@
 
 Entry point: `uvicorn backend.main:app --reload --port 8000`.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -16,6 +17,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from backend.api import (
     routes_agent,
     routes_auth,
+    routes_csp,
     routes_fcm,
     routes_ops,
     routes_sim,
@@ -49,6 +51,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:  # noqa: ARG001
                 await asyncio.sleep(1.0)
             except asyncio.CancelledError:
                 return
+
     hb = asyncio.create_task(heartbeat())
     try:
         yield
@@ -73,8 +76,7 @@ app.add_middleware(GZipMiddleware, minimum_size=500)
 # comma-separated list of your deployed frontend URLs.
 _default_cors = "http://localhost:3000,http://127.0.0.1:3000"
 _cors_origins = [
-    o.strip() for o in os.environ.get("OPTIMFLOW_CORS_ORIGINS", _default_cors).split(",")
-    if o.strip()
+    o.strip() for o in os.environ.get("OPTIMFLOW_CORS_ORIGINS", _default_cors).split(",") if o.strip()
 ]
 app.add_middleware(
     CORSMiddleware,
@@ -90,6 +92,7 @@ app.include_router(routes_agent.router)
 app.include_router(routes_sim.router)
 app.include_router(routes_fcm.router)
 app.include_router(routes_ops.router)
+app.include_router(routes_csp.router)
 app.include_router(ws.router)
 
 

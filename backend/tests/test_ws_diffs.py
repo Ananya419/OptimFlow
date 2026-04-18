@@ -1,4 +1,5 @@
 """WebSocket payload shape + diff behaviour."""
+
 from __future__ import annotations
 
 import pytest

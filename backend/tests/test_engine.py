@@ -34,5 +34,5 @@ async def test_tick_updates_flow_rates():
 async def test_snapshot_shape():
     eng = get_engine()
     s = eng.snapshot("food_1")
-    for key in ("id","name","kind","capacity","occupancy","density","score","level","x","y"):
+    for key in ("id", "name", "kind", "capacity", "occupancy", "density", "score", "level", "x", "y"):
         assert key in s

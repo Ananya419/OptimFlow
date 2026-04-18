@@ -4,7 +4,12 @@ import { askAttendee, resetAttendeeSession } from "@/lib/api";
 import { useToast } from "@/components/Toast";
 import type { AttendeeReply } from "@/lib/types";
 
-interface Msg { role: "user" | "bot"; text: string; tools?: AttendeeReply["tool_calls"]; engine?: string; }
+interface Msg {
+  role: "user" | "bot";
+  text: string;
+  tools?: AttendeeReply["tool_calls"];
+  engine?: string;
+}
 
 const SEEDS = [
   "Where should I grab food?",
@@ -27,9 +32,12 @@ export default function ChatPanel({ location }: { location?: string }) {
   const toast = useToast();
 
   const [log, setLog] = useState<Msg[]>([
-    { role: "bot", text: location
+    {
+      role: "bot",
+      text: location
         ? "Hi! I know where you are. Ask away — food, restrooms, routes, forecasts."
-        : "Hi! I can answer general questions right now. Tap a zone on the map to get walking routes personalised to your spot." },
+        : "Hi! I can answer general questions right now. Tap a zone on the map to get walking routes personalised to your spot.",
+    },
   ]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,11 +60,18 @@ export default function ChatPanel({ location }: { location?: string }) {
   async function resetConversation() {
     try {
       await resetAttendeeSession(sessionIdRef.current);
-    } catch { /* ignore network errors, we'll reset locally anyway */ }
+    } catch {
+      /* ignore network errors, we'll reset locally anyway */
+    }
     sessionIdRef.current = makeSessionId();
-    setLog([{ role: "bot", text: location
-        ? "Fresh conversation. Ask me anything."
-        : "Fresh conversation. Tap a zone on the map if you want walking routes." }]);
+    setLog([
+      {
+        role: "bot",
+        text: location
+          ? "Fresh conversation. Ask me anything."
+          : "Fresh conversation. Tap a zone on the map if you want walking routes.",
+      },
+    ]);
     toast.push("info", "Conversation reset");
   }
 
@@ -65,11 +80,17 @@ export default function ChatPanel({ location }: { location?: string }) {
       <div className="panel-head">
         <h2>Concierge</h2>
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          <span className="status-chip" title="Every answer is grounded in a tool call shown as a chip">
+          <span
+            className="status-chip"
+            title="Every answer is grounded in a tool call shown as a chip"
+          >
             Grounded AI
           </span>
-          <button className="btn ghost small" onClick={resetConversation}
-                  title="Start a fresh conversation — the agent forgets previous turns">
+          <button
+            className="btn ghost small"
+            onClick={resetConversation}
+            title="Start a fresh conversation — the agent forgets previous turns"
+          >
             Reset
           </button>
         </div>
@@ -86,7 +107,11 @@ export default function ChatPanel({ location }: { location?: string }) {
                     {t.name}()
                   </span>
                 ))}
-                {m.engine && <span className="tool-chip" title="Reasoning engine">engine: {m.engine}</span>}
+                {m.engine && (
+                  <span className="tool-chip" title="Reasoning engine">
+                    engine: {m.engine}
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -100,11 +125,26 @@ export default function ChatPanel({ location }: { location?: string }) {
           </button>
         ))}
       </div>
-      <form className="chat-input" onSubmit={(e) => { e.preventDefault(); send(input); }}>
-        <label htmlFor="chat-input" className="visually-hidden">Ask the concierge</label>
-        <input id="chat-input" type="text" value={input} onChange={(e) => setInput(e.target.value)}
-               placeholder="Ask about food, restrooms, routes…" disabled={busy}
-               autoComplete="off" aria-describedby="chat-help" />
+      <form
+        className="chat-input"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send(input);
+        }}
+      >
+        <label htmlFor="chat-input" className="visually-hidden">
+          Ask the concierge
+        </label>
+        <input
+          id="chat-input"
+          type="text"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Ask about food, restrooms, routes…"
+          disabled={busy}
+          autoComplete="off"
+          aria-describedby="chat-help"
+        />
         <button type="submit" className="btn" disabled={busy || !input.trim()}>
           {busy ? "…" : "Ask"}
         </button>

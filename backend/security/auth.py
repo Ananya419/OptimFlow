@@ -6,6 +6,7 @@ engine state or dispatches alerts requires a staff JWT.
 Passwords are **hashed** (passlib + bcrypt) — see DEMO_STAFF below.
 The in-memory rate-limit buckets prune themselves on access.
 """
+
 from __future__ import annotations
 
 import logging
@@ -33,8 +34,10 @@ def _load_jwt_secret() -> str:
     if os.environ.get("GOOGLE_CLOUD_PROJECT") or os.environ.get("OPTIMFLOW_ENV") == "prod":
         _log.warning(
             "auth.jwt_secret_missing_in_prod",
-            extra={"msg": "OPTIMFLOW_JWT_SECRET not set; refusing to sign with "
-                   "dev default. Mount the Secret Manager secret."},
+            extra={
+                "msg": "OPTIMFLOW_JWT_SECRET not set; refusing to sign with "
+                "dev default. Mount the Secret Manager secret."
+            },
         )
     return "dev-secret-change-me"
 
@@ -54,11 +57,16 @@ oauth2 = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
 BCRYPT_ROUNDS: Final[int] = 12
 _BCRYPT_ROUNDS: Final = BCRYPT_ROUNDS  # legacy alias for internal helpers
 
-# ---- Rate-limit defaults (per-minute sliding window) -----------------------
+# ---- Rate-limit defaults (per-minute sliding window, per client IP) ---------
 # Public read endpoints get the higher ceiling; auth-mutating endpoints get the
 # stricter one. Tuned so a single browser session never trips a limit.
-RATE_LIMIT_DEFAULT_PER_MIN: Final[int] = 120
-RATE_LIMIT_AUTH_PER_MIN: Final[int] = 30
+RATE_LIMIT_DEFAULT_PER_MIN: Final[int] = 120  # generic fallback
+RATE_LIMIT_READ_PER_MIN: Final[int] = 240  # GET /api/zones, /api/zones/{id}, /api/sim/state
+RATE_LIMIT_GRAPH_PER_MIN: Final[int] = 60  # GET /api/zones/graph (lru_cached, cold is heavy)
+RATE_LIMIT_AGENT_PER_MIN: Final[int] = 60  # POST /api/agent/attendee
+RATE_LIMIT_OPS_APPLY_PER_MIN: Final[int] = 60  # POST /api/ops/apply
+RATE_LIMIT_FCM_PUSH_PER_MIN: Final[int] = 30  # POST /api/fcm/push
+RATE_LIMIT_AUTH_PER_MIN: Final[int] = 20  # POST /api/auth/login (tight — brute-force guard)
 
 # Hard cap on distinct IPs tracked in-memory before pruning.
 RATE_LIMIT_MAX_IPS: Final[int] = 4096
@@ -81,14 +89,34 @@ class StaffToken(BaseModel):
     exp: int
 
 
+# Demo mode — public submission & local dev both default to ON. Operators
+# flipping `OPTIMFLOW_DEMO_MODE=0` on a real deployment *immediately* disable
+# the hardcoded ops/admin credentials; the login endpoint then rejects every
+# attempt with 401 until a proper user-store is wired in. See SECURITY.md
+# "Demo mode" for the threat-model rationale.
+DEMO_MODE: Final[bool] = os.environ.get("OPTIMFLOW_DEMO_MODE", "1") == "1"
+
 # Demo staff — passwords stored as bcrypt hashes, NOT plaintext.
 # Plaintext values (for the demo UI / docs) are:
 #   ops   -> "ops-demo"
 #   admin -> "admin-demo"
-DEMO_STAFF: Final[dict[str, dict[str, bytes | str]]] = {
-    "ops":   {"hash": _hash("ops-demo"),   "role": "ops"},
-    "admin": {"hash": _hash("admin-demo"), "role": "admin"},
-}
+DEMO_STAFF: Final[dict[str, dict[str, bytes | str]]] = (
+    {
+        "ops": {"hash": _hash("ops-demo"), "role": "ops"},
+        "admin": {"hash": _hash("admin-demo"), "role": "admin"},
+    }
+    if DEMO_MODE
+    else {}
+)
+
+if not DEMO_MODE:
+    _log.warning(
+        "auth.demo_mode_disabled",
+        extra={
+            "msg": "OPTIMFLOW_DEMO_MODE=0 — no built-in staff credentials; "
+            "wire up a real user store before enabling /api/auth/login."
+        },
+    )
 
 # A valid but unreachable hash used for timing-uniform failure paths.
 _DUMMY_HASH: Final = _hash("never-used")
@@ -136,9 +164,26 @@ _MAX_IPS: Final = RATE_LIMIT_MAX_IPS  # legacy alias
 _WINDOW_SEC: Final[float] = 60.0
 
 
+def _client_ip(request: Request) -> str:
+    """Resolve the caller's IP, honouring `X-Forwarded-For` behind Cloud Run's LB.
+
+    Cloud Run terminates TLS at a load balancer; `request.client.host` is then
+    the LB's internal IP — the same value for every user, which collapses a
+    per-IP rate limiter into a single shared bucket. Use the first hop in
+    `X-Forwarded-For` (RFC 7239 convention: left-most = origin client).
+    """
+    xff = request.headers.get("x-forwarded-for", "").strip()
+    if xff:
+        # Take only the left-most entry; subsequent entries are proxies.
+        first = xff.split(",", 1)[0].strip()
+        if first:
+            return first
+    return request.client.host if request.client else "unknown"
+
+
 def rate_limit(max_per_minute: int = RATE_LIMIT_DEFAULT_PER_MIN) -> Any:
     async def dep(request: Request) -> None:
-        ip = request.client.host if request.client else "unknown"
+        ip = _client_ip(request)
         now = time.monotonic()
         bucket = _BUCKETS.setdefault(ip, [])
         cutoff = now - _WINDOW_SEC
@@ -157,4 +202,5 @@ def rate_limit(max_per_minute: int = RATE_LIMIT_DEFAULT_PER_MIN) -> Any:
         if len(_BUCKETS) > _MAX_IPS:
             for k in [k for k, v in _BUCKETS.items() if not v]:
                 _BUCKETS.pop(k, None)
+
     return dep

@@ -6,6 +6,7 @@ The CSP is tuned for the OptimFlow frontend (Next.js SSR, self-hosted + Google
 APIs for Gemini/FCM traffic). HSTS is always sent — Cloud Run terminates TLS
 at the edge, so the header is correct in production and harmless locally.
 """
+
 from __future__ import annotations
 
 import os
@@ -36,19 +37,25 @@ _CSP = (
     "frame-ancestors 'none'; "
     "object-src 'none'; "
     "base-uri 'self'; "
-    "form-action 'self'"
+    "form-action 'self'; "
+    # Observability: any violation lands at /api/csp-report as structured JSON.
+    "report-uri /api/csp-report; "
+    "report-to csp-endpoint"
 )
+
+# Reporting-API group config — paired with report-uri for modern browsers.
+_REPORT_TO = '{"group":"csp-endpoint","max_age":10886400,"endpoints":[{"url":"/api/csp-report"}]}'
 
 HEADERS: dict[str, str] = {
     # Top-of-the-cheatsheet classics.
     "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
     "Content-Security-Policy": _CSP,
+    "Report-To": _REPORT_TO,  # pairs with the `report-to` directive in CSP
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
     "Permissions-Policy": (
-        "geolocation=(), camera=(), microphone=(), interest-cohort=(), "
-        "browsing-topics=(), payment=(), usb=()"
+        "geolocation=(), camera=(), microphone=(), interest-cohort=(), browsing-topics=(), payment=(), usb=()"
     ),
     "X-DNS-Prefetch-Control": "off",
     # Cross-Origin isolation — tolerates our SVG map + API fetches.

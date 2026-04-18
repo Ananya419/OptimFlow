@@ -27,7 +27,15 @@ describe("scoreColor", () => {
 
 describe("KIND_ICON", () => {
   it("covers every zone kind", () => {
-    for (const kind of ["gate","seating","food","restroom","concourse","exit","merch"] as const) {
+    for (const kind of [
+      "gate",
+      "seating",
+      "food",
+      "restroom",
+      "concourse",
+      "exit",
+      "merch",
+    ] as const) {
       expect(KIND_ICON[kind]).toBeTruthy();
     }
   });
@@ -40,7 +48,7 @@ describe("pressureScale", () => {
   it("grows with occupancy but is clamped", () => {
     const full = pressureScale({ occupancy: 100, capacity: 100 });
     const over = pressureScale({ occupancy: 500, capacity: 100 });
-    expect(full).toBeCloseTo(1.10);
+    expect(full).toBeCloseTo(1.1);
     // 1.25 cap → 0.85 + 0.25*1.25 = 1.1625
     expect(over).toBeLessThanOrEqual(1.1625 + 1e-9);
   });
@@ -51,9 +59,21 @@ describe("pressureScale", () => {
 
 describe("edgeFlow", () => {
   const mk = (p: Partial<ZoneState>): ZoneState => ({
-    id: "x", name: "X", kind: "food", capacity: 100, occupancy: 0,
-    density: 0, inflow_per_min: 0, outflow_per_min: 0, wait_minutes: 0,
-    trend: "steady", score: 100, level: "calm", x: 0, y: 0, ...p,
+    id: "x",
+    name: "X",
+    kind: "food",
+    capacity: 100,
+    occupancy: 0,
+    density: 0,
+    inflow_per_min: 0,
+    outflow_per_min: 0,
+    wait_minutes: 0,
+    trend: "steady",
+    score: 100,
+    level: "calm",
+    x: 0,
+    y: 0,
+    ...p,
   });
   it("returns zero when either zone is missing", () => {
     expect(edgeFlow(undefined, mk({}))).toBe(0);
@@ -61,7 +81,7 @@ describe("edgeFlow", () => {
   });
   it("averages in/out flow of both zones", () => {
     const a = mk({ outflow_per_min: 10, inflow_per_min: 2 });
-    const b = mk({ outflow_per_min: 4,  inflow_per_min: 8 });
+    const b = mk({ outflow_per_min: 4, inflow_per_min: 8 });
     // (10 + 8 + 2 + 4) / 4 = 6
     expect(edgeFlow(a, b)).toBe(6);
   });

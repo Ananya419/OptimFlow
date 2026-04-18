@@ -5,10 +5,20 @@ import FlowScoreGauge from "./FlowScoreGauge";
 import type { ZoneState } from "@/lib/types";
 
 const mkZone = (score: number, level: ZoneState["level"] = "calm"): ZoneState => ({
-  id: `z${score}`, name: "Z", kind: "food",
-  capacity: 100, occupancy: 0, density: 0,
-  inflow_per_min: 0, outflow_per_min: 0,
-  wait_minutes: 0, trend: "steady", score, level, x: 0, y: 0,
+  id: `z${score}`,
+  name: "Z",
+  kind: "food",
+  capacity: 100,
+  occupancy: 0,
+  density: 0,
+  inflow_per_min: 0,
+  outflow_per_min: 0,
+  wait_minutes: 0,
+  trend: "steady",
+  score,
+  level,
+  x: 0,
+  y: 0,
 });
 
 describe("FlowScoreGauge", () => {
@@ -27,8 +37,8 @@ describe("FlowScoreGauge", () => {
     ];
     const html = renderToString(<FlowScoreGauge zones={zones} />);
     // Avg = 50; 2 critical; 1 congested.
-    expect(html).toMatch(/>2<\/div>/);   // the critical counter
-    expect(html).toMatch(/>1<\/div>/);   // the congested counter
+    expect(html).toMatch(/>2<\/div>/); // the critical counter
+    expect(html).toMatch(/>1<\/div>/); // the congested counter
   });
 
   it("handles an empty zone list without NaN", () => {

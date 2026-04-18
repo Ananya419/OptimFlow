@@ -3,9 +3,15 @@ import { createContext, useCallback, useContext, useState } from "react";
 
 export type ToastKind = "success" | "error" | "info";
 
-interface ToastItem { id: string; kind: ToastKind; text: string; }
+interface ToastItem {
+  id: string;
+  kind: ToastKind;
+  text: string;
+}
 
-interface ToastCtx { push: (kind: ToastKind, text: string) => void; }
+interface ToastCtx {
+  push: (kind: ToastKind, text: string) => void;
+}
 
 const Ctx = createContext<ToastCtx>({ push: () => {} });
 

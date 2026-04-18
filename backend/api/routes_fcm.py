@@ -14,6 +14,7 @@ Behaviour:
   * Otherwise the endpoint runs in dry-run mode — logs the would-be push
     and returns a fake message_id so the "Apply" UI flow still works.
 """
+
 from __future__ import annotations
 
 import os
@@ -26,7 +27,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from backend.core.logging import audit, log
-from backend.security.auth import StaffToken, rate_limit, require_staff
+from backend.security.auth import (
+    RATE_LIMIT_FCM_PUSH_PER_MIN,
+    StaffToken,
+    rate_limit,
+    require_staff,
+)
 
 router = APIRouter(prefix="/api/fcm", tags=["fcm"])
 
@@ -50,6 +56,7 @@ def _credentials() -> object | None:
     """
     try:
         import google.auth
+
         creds, _ = google.auth.default(scopes=[_SCOPE])
         return creds
     except Exception as e:  # pragma: no cover — env-dependent
@@ -59,12 +66,13 @@ def _credentials() -> object | None:
 
 def _access_token(creds: object) -> str:
     from google.auth.transport.requests import Request
+
     if not creds.valid:  # type: ignore[attr-defined]
         creds.refresh(Request())  # type: ignore[attr-defined]
     return str(creds.token)  # type: ignore[attr-defined]
 
 
-@router.post("/push", dependencies=[Depends(rate_limit(30))])
+@router.post("/push", dependencies=[Depends(rate_limit(RATE_LIMIT_FCM_PUSH_PER_MIN))])
 async def push(p: PushPayload, _user: StaffToken = Depends(require_staff)) -> dict[str, Any]:
     """Dispatch a zone-scoped push via FCM v1 (or dry-run if not configured)."""
     project = os.environ.get("GOOGLE_CLOUD_PROJECT")
@@ -74,10 +82,14 @@ async def push(p: PushPayload, _user: StaffToken = Depends(require_staff)) -> di
     if not project or creds is None:
         msg_id = f"dryrun-{uuid.uuid4()}"
         log.info("fcm.dryrun", extra={"topic": topic, "title": p.title, "msg_id": msg_id})
-        audit("fcm.push", actor=_user.sub, action="push_dry_run", target=topic,
-              msg_id=msg_id)
-        return {"ok": True, "dry_run": True, "message_id": msg_id, "topic": topic,
-                "reason": "missing_project" if not project else "missing_credentials"}
+        audit("fcm.push", actor=_user.sub, action="push_dry_run", target=topic, msg_id=msg_id)
+        return {
+            "ok": True,
+            "dry_run": True,
+            "message_id": msg_id,
+            "topic": topic,
+            "reason": "missing_project" if not project else "missing_credentials",
+        }
 
     url = f"https://fcm.googleapis.com/v1/projects/{project}/messages:send"
     body = {
@@ -93,8 +105,7 @@ async def push(p: PushPayload, _user: StaffToken = Depends(require_staff)) -> di
         async with httpx.AsyncClient(timeout=5.0) as c:
             r = await c.post(
                 url,
-                headers={"Authorization": f"Bearer {token}",
-                         "Content-Type": "application/json; UTF-8"},
+                headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json; UTF-8"},
                 json=body,
             )
     except httpx.HTTPError as e:
@@ -103,10 +114,8 @@ async def push(p: PushPayload, _user: StaffToken = Depends(require_staff)) -> di
 
     if r.status_code >= 400:
         log.warning("fcm.rejected", extra={"topic": topic, "status": r.status_code})
-        audit("fcm.push", actor=_user.sub, action="push", target=topic,
-              result=f"rejected_{r.status_code}")
+        audit("fcm.push", actor=_user.sub, action="push", target=topic, result=f"rejected_{r.status_code}")
         raise HTTPException(502, f"fcm_rejected: {r.status_code}")
     j = r.json()
-    audit("fcm.push", actor=_user.sub, action="push", target=topic,
-          message_id=j.get("name"))
+    audit("fcm.push", actor=_user.sub, action="push", target=topic, message_id=j.get("name"))
     return {"ok": True, "dry_run": False, "message_id": j.get("name"), "topic": topic}

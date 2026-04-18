@@ -10,6 +10,7 @@ Exposed to:
     "how busy will it be in 5 minutes?"
   - the Orchestrator (via the same pattern) for pre-emptive interventions.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -50,8 +51,11 @@ def fallback_forecast(zone_id: str, horizon_minutes: int = 5) -> dict[str, Any]:
         raw = tools.forecast_zone(zone_id, horizon_minutes=horizon_minutes)
     except KeyError:
         return ForecastReport(
-            zone_id=zone_id, horizon_minutes=horizon_minutes,
-            predicted_occupancy=0, predicted_density=0.0, predicted_score=0,
+            zone_id=zone_id,
+            horizon_minutes=horizon_minutes,
+            predicted_occupancy=0,
+            predicted_density=0.0,
+            predicted_score=0,
             recommendation="monitor",
         ).model_dump()
     score = raw["predicted_score"]

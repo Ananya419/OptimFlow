@@ -9,6 +9,7 @@ concern, orchestrated by a lightweight top-level reasoner.
 When ADK isn't available (no GOOGLE_API_KEY), a deterministic fallback still
 calls the same sub-agent fallbacks so the UX (tool-call chips) stays intact.
 """
+
 from __future__ import annotations
 
 import re
@@ -26,6 +27,7 @@ from backend.agents.routing_agent import fallback_route
 # Expose the specialist agents to Gemini as regular tools. Gemini picks them
 # as naturally as any other callable. The bodies go through the specialist
 # fallbacks — they're already grounded in live engine state.
+
 
 def routing_sub_agent(kind: str, start_zone_id: str = "") -> dict[str, Any]:
     """Ask the Routing specialist for the best same-kind destination and walking route.
@@ -109,8 +111,10 @@ async def ask_attendee(
     if _runner is not None:
         try:
             result = await run_adk(
-                _runner, user_id="attendee",
-                message=contextual, session_id=session_id,
+                _runner,
+                user_id="attendee",
+                message=contextual,
+                session_id=session_id,
             )
             return {
                 "reply": result["reply"],
@@ -165,15 +169,15 @@ def _fallback(message: str, location: str | None) -> dict[str, Any]:
         record("get_all_zones", {}, all_)
         worst = max(all_, key=lambda z: z["density"])
         fc = forecast_sub_agent(worst["id"], horizon_minutes=5)
-        record("forecast_sub_agent",
-               {"zone_id": worst["id"], "horizon_minutes": 5}, fc)
+        record("forecast_sub_agent", {"zone_id": worst["id"], "horizon_minutes": 5}, fc)
         return {
             "reply": (
                 f"In 5 min {worst['name']} is forecast at density "
                 f"{fc['predicted_density']:.0%} and Flow Score {fc['predicted_score']}."
                 f" Recommendation: {fc['recommendation']}."
             ),
-            "tool_calls": calls, "engine": "fallback",
+            "tool_calls": calls,
+            "engine": "fallback",
         }
 
     # 2) "how busy is X" exact-match queries.
@@ -190,34 +194,32 @@ def _fallback(message: str, location: str | None) -> dict[str, Any]:
                     f"{s['name']} is {s['level']} — Flow Score {s['score']}/100, "
                     f"~{s['wait_minutes']} min wait, trend {s['trend']}."
                 ),
-                "tool_calls": calls, "engine": "fallback",
+                "tool_calls": calls,
+                "engine": "fallback",
             }
 
     # 3) Category routing via the RoutingAgent sub-tool.
     if kind in ("food", "restroom", "merch"):
         route = routing_sub_agent(kind=kind, start_zone_id=location or "")
-        record("routing_sub_agent",
-               {"kind": kind, "start_zone_id": location or ""}, route)
+        record("routing_sub_agent", {"kind": kind, "start_zone_id": location or ""}, route)
         if route.get("error"):
-            return {"reply": f"Routing error: {route['error']}",
-                    "tool_calls": calls, "engine": "fallback"}
+            return {"reply": f"Routing error: {route['error']}", "tool_calls": calls, "engine": "fallback"}
         if not route.get("dest"):
-            return {"reply": "No matching zones found.",
-                    "tool_calls": calls, "engine": "fallback"}
+            return {"reply": "No matching zones found.", "tool_calls": calls, "engine": "fallback"}
         dest_state = tools.get_zone_state(route["dest"])
         record("get_zone_state", {"zone_id": route["dest"]}, dest_state)
         extra = ""
         if location and route.get("eta_seconds"):
             extra = f" About {route['eta_seconds'] // 60} min walk from your spot."
         elif not location:
-            extra = (" (Tap a zone on the map to tell me where you are for a "
-                     "walking time.)")
+            extra = " (Tap a zone on the map to tell me where you are for a walking time.)"
         return {
             "reply": (
                 f"Head to {dest_state['name']} — Flow Score {dest_state['score']}/100, "
                 f"~{dest_state['wait_minutes']} min wait ({dest_state['level']}).{extra}"
             ),
-            "tool_calls": calls, "engine": "fallback",
+            "tool_calls": calls,
+            "engine": "fallback",
         }
 
     # 4) Default — show overall health, invite a click.
@@ -228,7 +230,9 @@ def _fallback(message: str, location: str | None) -> dict[str, Any]:
     hot_s = f" Hottest spot: {hottest['name']} ({hottest['score']}/100)." if hottest else ""
     hint = "" if location else " Tap a zone on the map to tell me where you are."
     return {
-        "reply": (f"Stadium-wide Flow Score is {avg}/100.{hot_s}"
-                  f" Ask me for food, restrooms, or routes.{hint}"),
-        "tool_calls": calls, "engine": "fallback",
+        "reply": (
+            f"Stadium-wide Flow Score is {avg}/100.{hot_s} Ask me for food, restrooms, or routes.{hint}"
+        ),
+        "tool_calls": calls,
+        "engine": "fallback",
     }

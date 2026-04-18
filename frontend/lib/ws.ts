@@ -24,11 +24,13 @@ export function useOptimFlow(): { tick: TickPayload | null; connected: boolean }
     const connect = () => {
       if (cancelled) return;
       const proto = window.location.protocol === "https:" ? "wss" : "ws";
-      const url =
-        process.env.NEXT_PUBLIC_WS_URL || `${proto}://${window.location.host}/ws`;
+      const url = process.env.NEXT_PUBLIC_WS_URL || `${proto}://${window.location.host}/ws`;
       const ws = new WebSocket(url);
       wsRef.current = ws;
-      ws.onopen = () => { setConnected(true); backoff = 500; };
+      ws.onopen = () => {
+        setConnected(true);
+        backoff = 500;
+      };
       ws.onmessage = (ev) => {
         try {
           const msg = JSON.parse(ev.data) as TickPayload;
@@ -37,9 +39,17 @@ export function useOptimFlow(): { tick: TickPayload | null; connected: boolean }
           for (const z of msg.zones) zones[z.id] = z;
           // Keep recent alerts first; drop anything older than 5 min.
           const cutoff = Date.now() / 1000 - 300;
-          alerts = [...msg.alerts, ...alerts].filter(a => a.ts >= cutoff).slice(0, 20);
-          setTick({ type: "tick", ts: msg.ts, full: msg.full, zones: Object.values(zones), alerts });
-        } catch { /* ignore malformed frame */ }
+          alerts = [...msg.alerts, ...alerts].filter((a) => a.ts >= cutoff).slice(0, 20);
+          setTick({
+            type: "tick",
+            ts: msg.ts,
+            full: msg.full,
+            zones: Object.values(zones),
+            alerts,
+          });
+        } catch {
+          /* ignore malformed frame */
+        }
       };
       ws.onclose = () => {
         setConnected(false);

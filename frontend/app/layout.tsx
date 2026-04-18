@@ -21,13 +21,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
-        <a href="#main" className="skip-link">Skip to main content</a>
+        <a href="#main" className="skip-link">
+          Skip to main content
+        </a>
         <nav className="nav" aria-label="Primary">
           <Link href="/" className="brand" aria-label="OptimFlow home">
             <span className="brand-dot" aria-hidden />
             OptimFlow
           </Link>
-          <span className="tagline" aria-hidden>Sense · Decide · Influence · Optimize</span>
+          <span className="tagline" aria-hidden>
+            Sense · Decide · Influence · Optimize
+          </span>
           <div className="spacer" />
           <NavLinks />
           <AccessibleModeToggle />

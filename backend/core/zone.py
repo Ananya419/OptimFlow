@@ -1,4 +1,5 @@
 """Zone domain model — the atomic unit of OptimFlow's flow graph."""
+
 from __future__ import annotations
 
 from collections import deque
@@ -35,7 +36,7 @@ class Zone:
     x: float
     y: float
     occupancy: int = 0
-    inflow_rate: float = 0.0   # people/min (EWMA)
+    inflow_rate: float = 0.0  # people/min (EWMA)
     outflow_rate: float = 0.0  # people/min (EWMA)
     neighbors: list[Edge] = field(default_factory=list)
     # last 60 occupancy samples for trend visualisation.

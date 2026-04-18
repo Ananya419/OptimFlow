@@ -12,6 +12,7 @@ Used by:
   - the Attendee Concierge as a sub-tool ("where should I grab food?").
   - the Orchestrator when planning redirects for a congested zone.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -51,16 +52,20 @@ def fallback_route(kind: str | None, start: str | None) -> dict[str, Any]:
     """Deterministic fallback: best-scored same-kind zone + comfort route if start given."""
     candidates = tools.get_all_zones(kind=kind) if kind else tools.get_all_zones()
     if not candidates:
-        return RouteReply(start=start or "", dest="",
-                          error=f"no_{kind}_zones" if kind else "no_zones").model_dump()
+        return RouteReply(
+            start=start or "", dest="", error=f"no_{kind}_zones" if kind else "no_zones"
+        ).model_dump()
     best = sorted(candidates, key=lambda z: (-z["score"], z["wait_minutes"]))[0]
     if start:
         r = tools.get_best_route(start, best["id"], optimize="comfort")
         if "error" in r:
             return RouteReply(start=start, dest=best["id"], error=r["error"]).model_dump()
         return RouteReply(
-            start=start, dest=best["id"],
-            path=r["path"], eta_seconds=r["eta_seconds"],
-            score_avg=r["score_avg"], mode="comfort",
+            start=start,
+            dest=best["id"],
+            path=r["path"],
+            eta_seconds=r["eta_seconds"],
+            score_avg=r["score_avg"],
+            mode="comfort",
         ).model_dump()
     return RouteReply(start="", dest=best["id"], score_avg=best["score"]).model_dump()

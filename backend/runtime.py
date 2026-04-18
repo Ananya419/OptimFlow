@@ -2,6 +2,7 @@
 
 Kept in its own module to avoid circular imports between api/, agents/, sim/.
 """
+
 from __future__ import annotations
 
 from backend.core.engine import CrowdFlowEngine
@@ -24,3 +25,13 @@ def get_simulator() -> Simulator:
     if _sim is None:
         _sim = Simulator(get_engine())
     return _sim
+
+
+def _reset_engine_for_tests() -> None:
+    """Test-only hook — rebuild the engine + simulator from a fresh default
+    stadium. Called by `backend/tests/conftest.py` as an autouse fixture so
+    each test starts with occupancies at 0 regardless of test-collection order.
+    """
+    global _engine, _sim
+    _engine = None
+    _sim = None

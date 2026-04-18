@@ -3,6 +3,7 @@
 Covers: health, zone list/filter, graph shape, route computation, auth,
 staff-only routes, rate limiting, security headers, and attendee chat.
 """
+
 from __future__ import annotations
 
 import pytest

@@ -19,20 +19,22 @@ plan → staff clicks Apply → `/api/ops/apply` routes back through the direct
 tools → engine reflects the change on the next tick → orchestrator's next run
 sees the new state.
 """
+
 from __future__ import annotations
 
-import json
-import re
+import logging
 from collections.abc import Callable
 from typing import Any
 
+from pydantic import ValidationError
+
 from backend.agents import tools
-from backend.agents.adk_runtime import HAS_ADK, build_adk_agent, run_adk
+from backend.agents.adk_runtime import build_adk_agent, run_adk
 from backend.agents.comms_agent import fallback_comms
 from backend.agents.config import GEMINI_MODEL
 from backend.agents.forecast_agent import fallback_forecast
 from backend.agents.routing_agent import fallback_route
-from backend.agents.safety_agent import fallback_safety, safety_runner
+from backend.agents.safety_agent import fallback_safety
 from backend.agents.schemas import OpsAction, OpsPlan
 
 ORCHESTRATOR_SYS_PROMPT = """You are the OptimFlow Operations Orchestrator — the top-level agent coordinating 4 specialist sub-agents over the live Crowd Flow Graph.
@@ -69,27 +71,17 @@ Hard rules:
 # Python callables that delegate into each specialist's runner + fallback.
 # ADK treats these as FunctionTools; Gemini calls them like any other tool.
 
+
 def call_safety_agent() -> dict[str, Any]:
-    """Call the SafetyAgent to get a SafetyReport for the whole venue."""
-    if HAS_ADK and safety_runner is not None:
-        import asyncio
-        try:
-            res = asyncio.get_event_loop().run_until_complete(
-                run_adk(safety_runner, user_id="orchestrator",
-                        message="Produce a SafetyReport for the current venue state.",
-                        session_id=None)
-            )
-            m = re.search(r"\{.*\}", res["reply"], flags=re.DOTALL)
-            if m:
-                parsed: Any = json.loads(m.group(0))
-                if isinstance(parsed, dict):
-                    return parsed
-        except Exception as e:
-            # ADK path failed (network / model hiccup) — fall through to
-            # deterministic path so the orchestrator stays responsive.
-            import logging
-            logging.getLogger("optimflow.agents").debug(
-                "safety_agent.adk_fallback", extra={"err": str(e)})
+    """Synchronous shim exposed to the Orchestrator's ADK tool loop.
+
+    Always returns the deterministic SafetyReport computed from live engine
+    state. The Orchestrator is itself an async ADK runner; nesting a second
+    `run_adk(...)` call here would require a new event loop (illegal inside
+    a running loop) or block the outer one. The deterministic path reads the
+    SAME live zones via `tools.get_all_zones()`, so the report shape and
+    semantics are identical to what a Gemini-driven SafetyAgent would emit.
+    """
     return fallback_safety()
 
 
@@ -103,8 +95,9 @@ def call_routing_agent(kind: str, start_zone_id: str = "") -> dict[str, Any]:
     return fallback_route(kind=kind, start=start_zone_id or None)
 
 
-def call_comms_agent(zone_id: str, channel: str = "push",
-                     severity: str = "info", hint: str = "") -> dict[str, Any]:
+def call_comms_agent(
+    zone_id: str, channel: str = "push", severity: str = "info", hint: str = ""
+) -> dict[str, Any]:
     """Ask the CommsAgent to draft the fan-facing copy for a zone/action."""
     return fallback_comms(zone_id, channel=channel, severity=severity, hint=hint)  # type: ignore[arg-type]
 
@@ -164,23 +157,27 @@ async def propose_actions() -> dict[str, Any]:
 
 
 def _coerce_plan(raw: str) -> OpsPlan:
-    """Extract + validate the first JSON object from the model response."""
-    m = re.search(r"\{.*\}", raw, flags=re.DOTALL)
-    if not m:
-        return OpsPlan(situation=raw[:240] or "Unstructured output",
-                       root_cause="model_returned_non_json",
-                       actions=[], confidence=0.0)
+    """Validate the model response against the OpsPlan schema.
+
+    Gemini is configured with `response_schema=OpsPlan`, so `raw` is
+    guaranteed-parseable JSON on the happy path. A `ValidationError` here
+    means the model returned JSON that violates the schema — return a
+    zero-confidence `schema_validation_failed` plan so the UI can surface
+    the anomaly rather than silently fall through.
+    """
     try:
-        return OpsPlan.model_validate_json(m.group(0))
-    except (ValueError, TypeError) as e:
-        # JSON was present but didn't match schema; log + return a sane plan.
-        import logging
+        return OpsPlan.model_validate_json(raw)
+    except ValidationError as e:
         logging.getLogger("optimflow.orchestrator").warning(
-            "orchestrator.schema_validation_failed", extra={"err": str(e)[:200]},
+            "orchestrator.schema_validation_failed",
+            extra={"err": str(e)[:200]},
         )
-        return OpsPlan(situation="Model emitted invalid schema",
-                       root_cause="schema_validation_failed",
-                       actions=[], confidence=0.0)
+        return OpsPlan(
+            situation="Model emitted invalid schema",
+            root_cause="schema_validation_failed",
+            actions=[],
+            confidence=0.0,
+        )
 
 
 def _calm_plan(zones: list[dict[str, Any]]) -> OpsPlan:
@@ -188,18 +185,24 @@ def _calm_plan(zones: list[dict[str, Any]]) -> OpsPlan:
     worst = min(zones, key=lambda z: z["score"]) if zones else None
     if not worst:
         return OpsPlan(
-            situation="No live zone data.", root_cause="engine_empty",
-            actions=[OpsAction(type="monitor", target="stadium",
-                               eta_minutes=1, rationale="Awaiting first tick.")],
+            situation="No live zone data.",
+            root_cause="engine_empty",
+            actions=[
+                OpsAction(type="monitor", target="stadium", eta_minutes=1, rationale="Awaiting first tick.")
+            ],
             confidence=0.2,
         )
     return OpsPlan(
         situation=f"Venue calm — worst zone is {worst['name']} at {worst['score']}/100.",
         root_cause="no_hotspots",
-        actions=[OpsAction(
-            type="monitor", target=worst["id"], eta_minutes=2,
-            rationale=f"{worst['name']} score {worst['score']}/100, trend {worst['trend']}.",
-        )],
+        actions=[
+            OpsAction(
+                type="monitor",
+                target=worst["id"],
+                eta_minutes=2,
+                rationale=f"{worst['name']} score {worst['score']}/100, trend {worst['trend']}.",
+            )
+        ],
         confidence=0.9,
     )
 
@@ -215,10 +218,13 @@ def _plan_redirect(
         return None, route
     relief = tools.suggest_redirect(root_zone["id"], route["dest"])
     dest_name = next(
-        (z["name"] for z in zones if z["id"] == route["dest"]), route["dest"],
+        (z["name"] for z in zones if z["id"] == route["dest"]),
+        route["dest"],
     )
     action = OpsAction(
-        type="redirect", target=root_zone["id"], eta_minutes=2,
+        type="redirect",
+        target=root_zone["id"],
+        eta_minutes=2,
         rationale=(
             f"Redirect ~{relief.get('redirect_count', 0)} fans to {dest_name}; "
             f"expected relief {relief.get('expected_relief_pct', 0)}% "
@@ -240,7 +246,9 @@ def _plan_gate_overflow(
         return None
     open_tgt = min(siblings, key=lambda z: z["density"])
     return OpsAction(
-        type="open_gate", target=open_tgt["id"], eta_minutes=1,
+        type="open_gate",
+        target=open_tgt["id"],
+        eta_minutes=1,
         rationale=(
             f"{open_tgt['name']} at {open_tgt['density']:.0%} density — "
             f"open lanes to absorb {root_zone['name']} overflow "
@@ -260,7 +268,8 @@ def _plan_push(
     hint = ""
     if has_redirect and route is not None and route.get("dest"):
         dest_name = next(
-            (z["name"] for z in zones if z["id"] == route["dest"]), route["dest"],
+            (z["name"] for z in zones if z["id"] == route["dest"]),
+            route["dest"],
         )
         hint = f"Try {dest_name} instead."
     draft = call_comms_agent(
@@ -270,9 +279,11 @@ def _plan_push(
         hint=hint,
     )
     return OpsAction(
-        type="push_notification", target=root_zone["id"], eta_minutes=1,
+        type="push_notification",
+        target=root_zone["id"],
+        eta_minutes=1,
         rationale=(
-            f"Draft: \"{draft['title']}\" — nudge fans in/near {root_zone['name']} "
+            f'Draft: "{draft["title"]}" — nudge fans in/near {root_zone["name"]} '
             f"(score {root_zone['score']}, wait {root_zone['wait_minutes']} min)."
         ),
     )
@@ -298,10 +309,14 @@ def _deterministic_plan() -> OpsPlan:
         return OpsPlan(
             situation=f"{critical_count} critical, {congested_count} congested.",
             root_cause="no_root_zone",
-            actions=[OpsAction(
-                type="monitor", target=root["zone_id"],
-                eta_minutes=1, rationale=root["reason"][:240],
-            )],
+            actions=[
+                OpsAction(
+                    type="monitor",
+                    target=root["zone_id"],
+                    eta_minutes=1,
+                    rationale=root["reason"][:240],
+                )
+            ],
             confidence=0.5,
         )
 
@@ -311,9 +326,15 @@ def _deterministic_plan() -> OpsPlan:
     gate_action = _plan_gate_overflow(root_zone, zones)
 
     actions: list[OpsAction] = [a for a in (redirect_action, gate_action) if a is not None]
-    actions.append(_plan_push(
-        root_zone, root, zones, route, has_redirect=redirect_action is not None,
-    ))
+    actions.append(
+        _plan_push(
+            root_zone,
+            root,
+            zones,
+            route,
+            has_redirect=redirect_action is not None,
+        )
+    )
 
     # Record an alert on the engine so the map flashes.
     tools.dispatch_alert(

@@ -7,6 +7,7 @@ broadcast snapshots to the event bus.
 Concurrency: guarded by a single asyncio.Lock. Every tick is O(Z) where Z is
 the zone count (<100 for a stadium); well under 1 ms on any laptop.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -144,14 +145,13 @@ class CrowdFlowEngine:
             avg_score = (sum(z["score"] for z in zones) / total) if total else 0.0
             critical = sum(1 for z in zones if z["level"] == "critical")
             congested = sum(1 for z in zones if z["level"] == "congested")
-            write_tick_metric(avg_score=avg_score, critical=critical,
-                              congested=congested, zones=total)
+            write_tick_metric(avg_score=avg_score, critical=critical, congested=congested, zones=total)
             stream_tick_rows(zones)
         except Exception as e:  # pragma: no cover — defensive
             # Observability is best-effort; never propagate into the tick loop.
             import logging
-            logging.getLogger("optimflow.engine").debug(
-                "obs.emit_failed", extra={"err": str(e)[:240]})
+
+            logging.getLogger("optimflow.engine").debug("obs.emit_failed", extra={"err": str(e)[:240]})
 
     # ---- snapshots ---------------------------------------------------
     def snapshot(self, zone_id: str) -> dict[str, Any]:
@@ -159,11 +159,7 @@ class CrowdFlowEngine:
         return self._zone_state(z)
 
     def snapshot_all(self, kind: str | None = None) -> list[dict[str, Any]]:
-        return [
-            self._zone_state(z)
-            for z in self.zones.values()
-            if kind is None or z.kind == kind
-        ]
+        return [self._zone_state(z) for z in self.zones.values() if kind is None or z.kind == kind]
 
     def _zone_state(self, z: Zone) -> dict[str, Any]:
         return {
@@ -192,8 +188,7 @@ class CrowdFlowEngine:
         for z in self.zones.values():
             state = self._zone_state(z)
             # Hash the fields that actually matter to the UI.
-            key = (state["occupancy"], state["score"], state["level"],
-                   state["wait_minutes"], state["trend"])
+            key = (state["occupancy"], state["score"], state["level"], state["wait_minutes"], state["trend"])
             if full or self._last_broadcast.get(z.id) != key:
                 changed.append(state)
                 self._last_broadcast[z.id] = key
@@ -225,17 +220,11 @@ class CrowdFlowEngine:
     def _evaluate_risk(self, now: float) -> list[Alert]:
         fired: list[Alert] = []
         for z in self.zones.values():
-            risk = (
-                z.density > RISK_DENSITY_THRESHOLD
-                and z.inflow_rate > RISK_FLOW_RATIO * z.outflow_rate
-            )
+            risk = z.density > RISK_DENSITY_THRESHOLD and z.inflow_rate > RISK_FLOW_RATIO * z.outflow_rate
             if risk:
                 started = self._recent_risk_since.setdefault(z.id, now)
                 # Fire after sustained risk for > SUSTAINED_RISK_DURATION_SEC (scaled for demo).
-                if (
-                    now - started > SUSTAINED_RISK_DURATION_SEC
-                    and not self._already_alerted(z.id, now)
-                ):
+                if now - started > SUSTAINED_RISK_DURATION_SEC and not self._already_alerted(z.id, now):
                     a = Alert(
                         id=str(uuid.uuid4()),
                         zone_id=z.id,
@@ -252,10 +241,7 @@ class CrowdFlowEngine:
         return fired
 
     def _already_alerted(self, zone_id: str, now: float) -> bool:
-        return any(
-            a.zone_id == zone_id and now - a.ts < ALERT_DEDUP_WINDOW_SEC
-            for a in self.alerts
-        )
+        return any(a.zone_id == zone_id and now - a.ts < ALERT_DEDUP_WINDOW_SEC for a in self.alerts)
 
     # ---- util ---------------------------------------------------------
     def _require(self, zone_id: str) -> Zone:

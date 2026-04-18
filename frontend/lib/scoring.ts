@@ -9,9 +9,12 @@ export function scoreBand(score: number): "good" | "ok" | "bad" {
 
 export function scoreColor(score: number): { fill: string; soft: string; ink: string } {
   switch (scoreBand(score)) {
-    case "good": return { fill: "#16a34a", soft: "#dcfce7", ink: "#065f46" };
-    case "ok":   return { fill: "#d97706", soft: "#fef3c7", ink: "#78350f" };
-    default:     return { fill: "#dc2626", soft: "#fee2e2", ink: "#7f1d1d" };
+    case "good":
+      return { fill: "#16a34a", soft: "#dcfce7", ink: "#065f46" };
+    case "ok":
+      return { fill: "#d97706", soft: "#fef3c7", ink: "#78350f" };
+    default:
+      return { fill: "#dc2626", soft: "#fee2e2", ink: "#7f1d1d" };
   }
 }
 

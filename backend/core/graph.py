@@ -1,4 +1,5 @@
 """Stadium zone graph + Dijkstra routing with congestion-aware edge weights."""
+
 from __future__ import annotations
 
 import heapq
@@ -66,6 +67,7 @@ def best_route(
     path.reverse()
 
     from .scoring import crowd_flow_score
+
     scores = [crowd_flow_score(zones[z]) for z in path]
     return {
         "path": path,

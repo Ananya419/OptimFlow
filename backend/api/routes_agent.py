@@ -4,6 +4,7 @@ Staff-only routes require a valid JWT. Attendee chat is public read-only.
 A stable `session_id` (generated once per PWA tab) is passed on every
 attendee call so multi-turn memory survives.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -13,7 +14,13 @@ from pydantic import BaseModel, Field
 
 from backend.agents.attendee_agent import ask_attendee, reset_attendee_session
 from backend.agents.operations_agent import propose_actions
-from backend.security.auth import StaffToken, rate_limit, require_staff
+from backend.security.auth import (
+    RATE_LIMIT_AGENT_PER_MIN,
+    RATE_LIMIT_FCM_PUSH_PER_MIN,
+    StaffToken,
+    rate_limit,
+    require_staff,
+)
 
 router = APIRouter(prefix="/api/agent", tags=["agent"])
 
@@ -28,7 +35,7 @@ class ResetQuery(BaseModel):
     session_id: str = Field(min_length=1, max_length=64)
 
 
-@router.post("/attendee", dependencies=[Depends(rate_limit(60))])
+@router.post("/attendee", dependencies=[Depends(rate_limit(RATE_LIMIT_AGENT_PER_MIN))])
 async def attendee_ask(q: AttendeeQuery) -> dict[str, Any]:
     """Ask the Attendee Concierge a question.
 
@@ -41,7 +48,7 @@ async def attendee_ask(q: AttendeeQuery) -> dict[str, Any]:
         raise HTTPException(500, f"agent_error: {e}") from e
 
 
-@router.post("/attendee/reset", dependencies=[Depends(rate_limit(30))])
+@router.post("/attendee/reset", dependencies=[Depends(rate_limit(RATE_LIMIT_FCM_PUSH_PER_MIN))])
 async def attendee_reset(q: ResetQuery) -> dict[str, bool | str]:
     """Drop the cached conversation so the next message starts a new session."""
     reset_attendee_session(q.session_id)

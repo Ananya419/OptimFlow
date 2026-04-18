@@ -13,13 +13,15 @@ override via `OPTIMFLOW_GEMINI_MODEL` (e.g. `gemini-2.5-flash`,
 `gemini-3-flash`, `gemini-2.5-pro`). No rebuild required — a single
 `gcloud run services update ... --update-env-vars=...` flips it live.
 """
+
 from __future__ import annotations
 
 import os
 from typing import Final
 
 GEMINI_MODEL: str = os.environ.get(
-    "OPTIMFLOW_GEMINI_MODEL", "gemini-3.1-flash-lite-preview",
+    "OPTIMFLOW_GEMINI_MODEL",
+    "gemini-3.1-flash-lite-preview",
 )
 
 # ---- Forecast recommendation thresholds -----------------------------------

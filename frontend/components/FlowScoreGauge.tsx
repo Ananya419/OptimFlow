@@ -18,7 +18,9 @@ export default function FlowScoreGauge({ zones }: { zones: ZoneState[] }) {
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
         <div>
           <div className="gauge-num">
-            <span className={`score-pill ${avgBand}`} style={{ fontSize: 22, padding: "4px 14px" }}>{avg}</span>
+            <span className={`score-pill ${avgBand}`} style={{ fontSize: 22, padding: "4px 14px" }}>
+              {avg}
+            </span>
           </div>
           <div className="gauge-sub">Average Flow Score</div>
         </div>

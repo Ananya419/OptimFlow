@@ -1,4 +1,5 @@
 """Orchestrator + specialist-agent deterministic pipeline coverage."""
+
 from __future__ import annotations
 
 import pytest
@@ -63,8 +64,7 @@ async def test_routing_fallback_with_start_computes_comfort_route():
 
 @pytest.mark.asyncio
 async def test_comms_fallback_has_required_fields():
-    d = fallback_comms("food_2", channel="push", severity="warn",
-                       hint="Try Food Court 5 instead.")
+    d = fallback_comms("food_2", channel="push", severity="warn", hint="Try Food Court 5 instead.")
     CommsDraft.model_validate(d)
     assert d["channel"] == "push"
     assert d["severity"] == "warn"
@@ -84,17 +84,19 @@ async def test_deterministic_plan_calm_venue_emits_monitor():
 
 
 @pytest.mark.asyncio
-async def test_deterministic_plan_with_hot_zone_proposes_redirect_or_notify():
+async def test_deterministic_plan_with_hot_zone_proposes_push_notification():
+    """Saturating food_2 above capacity should cause SafetyAgent to flag it and
+    the orchestrator to emit at least one push_notification action."""
     eng = get_engine()
-    # Saturate food_2 so safety_agent flags it.
+    # Saturate food_2 so safety_agent flags it (+10% over capacity).
     await eng.enter("food_2", int(eng.zones["food_2"].capacity * 1.1))
     await eng.tick()  # populate EWMA + risk flags
     plan = _deterministic_plan().model_dump()
     OpsPlan.model_validate(plan)
     types = [a["type"] for a in plan["actions"]]
-    # Expect at least a push notification; a redirect may also fire if a
-    # healthy food zone has headroom.
-    assert "push_notification" in types or "monitor" in types
+    # A hot zone MUST produce a push; `monitor` would mean SafetyAgent didn't
+    # flag the zone, which would be a regression.
+    assert "push_notification" in types, f"Expected push_notification in actions for hot zone, got: {types}"
 
 
 @pytest.mark.asyncio
